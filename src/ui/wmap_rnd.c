@@ -505,8 +505,7 @@ bool wmap_rnd_mod_load(void)
             }
 
             // Maximum player level required for this entry to be eligible.
-            // TODO: Check, probably should be "MaxLevel:".
-            if (tig_str_parse_named_value(&str, "MinLevel:", &value)) {
+            if (tig_str_parse_named_value(&str, "MaxLevel:", &value)) {
                 if (value < 0 || value > 32000) {
                     tig_debug_printf("WmapRnd: Init: ERROR: MaxLevel Value Wrong: Line: %d.\n", mes_file_entry.num);
                     tig_debug_println("Disabling random encounters because of bad message file.");
@@ -1359,16 +1358,11 @@ void wmap_rnd_encounter_spawn(WmapRndEncounterTableEntry* entry)
  */
 void wmap_rnd_spawn_position_offset(int index, int64_t* dx_ptr, int64_t* dy_ptr)
 {
-    int v1;
-
     if (index != 0) {
-        v1 = (index - 1) / 3 + 1;
-        *dx_ptr = LOCATION_MAKE(LOCATION_GET_X(*dx_ptr) + 1, LOCATION_GET_Y(*dx_ptr) + 1);
-
-        v1 = index / 3;
-        *dy_ptr = LOCATION_MAKE(LOCATION_GET_X(*dy_ptr) + v1, LOCATION_GET_Y(*dy_ptr) + v1);
+        *dx_ptr += (index - 1) / 3 + 1;
+        *dy_ptr += index % 3;
     } else {
-        *dy_ptr = LOCATION_MAKE(LOCATION_GET_X(*dy_ptr) + 1, LOCATION_GET_Y(*dy_ptr) + 1);
+        *dy_ptr += 1;
     }
 }
 

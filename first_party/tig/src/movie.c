@@ -127,7 +127,7 @@ int tig_movie_play(const char* path, TigMovieFlags movie_flags, int sound_track)
             if ((movie_flags & TIG_MOVIE_IGNORE_KEYBOARD) == 0
                 && message.type == TIG_MESSAGE_KEYBOARD
                 && message.data.keyboard.pressed == 1) {
-                key = message.data.keyboard.key;
+                key = message.data.keyboard.scancode;
                 stop = true;
             }
         }

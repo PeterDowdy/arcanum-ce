@@ -5102,8 +5102,9 @@ bool sub_444020(int64_t* obj_ptr, Ryan* a2)
     int64_t obj;
 
     if (obj_ptr == NULL || a2 == NULL) {
-        // FIXME: Crash!
-        *obj_ptr = OBJ_HANDLE_NULL;
+        if (obj_ptr != NULL) {
+            *obj_ptr = OBJ_HANDLE_NULL;
+        }
         return false;
     }
 

@@ -1101,8 +1101,11 @@ void sub_57EFA0(int type, int data, int64_t item_obj)
             && stru_683518[0].item_obj.obj == item_obj) {
             return;
         }
-        // FIXME: `new_art_id` is never set in this code path.
-        new_art_id = TIG_ART_ID_INVALID;
+        if (item_obj != OBJ_HANDLE_NULL) {
+            new_art_id = obj_field_int32_get(item_obj, OBJ_F_ITEM_INV_AID);
+        } else {
+            new_art_id = TIG_ART_ID_INVALID;
+        }
         break;
     case HOTKEY_SKILL:
         if (stru_683518[0].type == HOTKEY_SKILL
@@ -1142,7 +1145,7 @@ void sub_57EFA0(int type, int data, int64_t item_obj)
 
     stru_683518[0].type = type;
     stru_683518[0].data = data;
-    sub_4440E0(item_obj, &stru_683518[1].item_obj); // FIXME: Probably wrong, should be [0].
+    sub_4440E0(item_obj, &stru_683518[0].item_obj);
     intgame_recent_action_button_get(0)->art_num = tig_art_num_get(new_art_id);
     button_handle = intgame_recent_action_button_get(0)->button_handle;
     if (button_handle != TIG_BUTTON_HANDLE_INVALID) {

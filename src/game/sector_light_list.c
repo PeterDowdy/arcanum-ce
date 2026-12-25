@@ -123,9 +123,8 @@ bool sector_light_list_load(SectorLightList* list, TigFile* stream, int64_t sect
     }
 
     if (sector_id != -1) {
-        // TODO: Check.
-        x = (int)SECTOR_X(sector_id);
-        y = (int)SECTOR_Y(sector_id);
+        x = (int)SECTOR_X(sector_id) << 6;
+        y = (int)SECTOR_Y(sector_id) << 6;
     }
 
     for (idx = 0; idx < cnt; idx++) {
@@ -135,8 +134,7 @@ bool sector_light_list_load(SectorLightList* list, TigFile* stream, int64_t sect
 
         if (sector_id != -1) {
             sec = tile_id_from_loc(light_get_location(light));
-            // TODO: Check.
-            loc = LOCATION_MAKE(SECTOR_X(sec) + x, SECTOR_Y(sec) + y);
+            loc = LOCATION_MAKE(x + (sec & 0x3F), y + ((sec >> 6) & 0x3F));
             light_set_location(light, loc);
         }
 
@@ -171,8 +169,8 @@ bool sector_light_list_load_with_dif(SectorLightList* list, TigFile* sec_stream,
     }
 
     if (sector_id != -1) {
-        x = SECTOR_X(sector_id);
-        y = SECTOR_Y(sector_id);
+        x = (int)SECTOR_X(sector_id) << 6;
+        y = (int)SECTOR_Y(sector_id) << 6;
     }
 
     dif = false;

@@ -611,7 +611,7 @@ bool scrollbar_ui_process_event(TigMessage* msg)
         case TIG_MESSAGE_MOUSE_LEFT_BUTTON_UP:
             if (scrollbar_ui_dragging_index != -1) {
                 // Commit the accumulated delta to the stored value.
-                if (scrollbar_ui_is_value_in_range(scrollbar_ui_dragging_index, scrollbar_ui_controls[scrollbar_ui_dragging_index].info.value) + scrollbar_ui_drag_delta) {
+                if (scrollbar_ui_is_value_in_range(scrollbar_ui_dragging_index, scrollbar_ui_controls[scrollbar_ui_dragging_index].info.value + scrollbar_ui_drag_delta)) {
                     scrollbar_ui_controls[scrollbar_ui_dragging_index].info.value += scrollbar_ui_drag_delta;
                 }
 

@@ -324,8 +324,8 @@ void settings_trim(char* str)
 
     // Remove trailing whitespace.
     if (len > 0) {
-        curr = str + len;
-        while (SDL_isspace(*curr)) {
+        curr = str + len - 1;
+        while (curr >= str && SDL_isspace((unsigned char)*curr)) {
             *curr-- = '\0';
         }
     }

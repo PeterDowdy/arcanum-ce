@@ -225,8 +225,8 @@ bool objlist_load_with_difs(SectorObjectList* list, TigFile* sec_stream, TigFile
     }
 
     if (sector_id != -1) {
-        x = SECTOR_X(sector_id);
-        y = SECTOR_Y(sector_id);
+        x = (int)SECTOR_X(sector_id) << 6;
+        y = (int)SECTOR_Y(sector_id) << 6;
     }
 
     dif = false;
@@ -497,6 +497,7 @@ bool objlist_tile_of_object(SectorObjectList* list, int64_t obj, int* tile_ptr)
                 times++;
                 found = index;
             }
+            node = node->next;
         }
     }
 

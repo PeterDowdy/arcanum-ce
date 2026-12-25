@@ -420,18 +420,17 @@ void tf_ping(tig_timestamp_t timestamp)
             prev_list = list;
             list = list->next;
         } else {
+            // Clear the text floater flag on the associated object.
+            flags = obj_field_int32_get(list->obj, OBJ_F_FLAGS);
+            flags &= ~OF_TEXT_FLOATER;
+            obj_field_int32_set(list->obj, OBJ_F_FLAGS, flags);
+
             // The list is empty, remove it and update links.
             if (prev_list != NULL) {
-                // TODO: Check if `OF_TEXT_FLOATER` should be cleared here as well.
                 prev_list->next = list->next;
                 tf_list_destroy(list);
                 list = prev_list->next;
             } else {
-                // Clear the text floater flag on the associated object.
-                flags = obj_field_int32_get(list->obj, OBJ_F_FLAGS);
-                flags &= ~OF_TEXT_FLOATER;
-                obj_field_int32_set(list->obj, OBJ_F_FLAGS, flags);
-
                 tf_list_head = list->next;
                 tf_list_destroy(list);
                 list = tf_list_head;
@@ -692,8 +691,8 @@ void tf_notify_killed(int64_t obj)
         }
     } else {
         // Somehow the list is not empty, but don't have any currently visible
-        // entry.
-        tf_list_destroy(list);
+        // entry. Unlink from `tf_list_head` before destroying.
+        tf_remove(obj);
     }
 }
 

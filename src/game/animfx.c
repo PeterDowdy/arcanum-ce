@@ -269,17 +269,14 @@ bool animfx_has(AnimFxNode* node)
     }
 
     if (entry->light_art_id != TIG_ART_ID_INVALID) {
+        int light_num = tig_art_num_get(entry->light_art_id);
         for (index = 0; index < 4; index++) {
-            // FIXME: Original code looks odd. Apparently it does not assign
-            // light art id to a variable and the check below refer to the
-            // `art_id` from earlier loops. In some circumstances that value
-            // is set to `num`, which is obviously wrong.
             art_id = obj_arrayfield_uint32_get(node->obj, OBJ_F_OVERLAY_LIGHT_AID, index);
             if (art_id == TIG_ART_ID_INVALID) {
                 continue;
             }
 
-            if (tig_art_num_get(art_id) == num) {
+            if (tig_art_num_get(art_id) == light_num) {
                 return true;
             }
         }
@@ -379,7 +376,7 @@ bool animfx_add(AnimFxNode* node)
             base_eye_candy_art_id = tig_art_id_rotation_set(base_eye_candy_art_id, node->rotation);
         }
 
-        eye_candy_art_num = tig_art_num_get(eye_candy_art_id);
+        eye_candy_art_num = tig_art_num_get(base_eye_candy_art_id);
 
         if ((entry->flags & ANIMFX_LIST_ENTRY_FOREGROUND_OVERLAY) != 0) {
             int found = 0;
@@ -453,12 +450,8 @@ bool animfx_add(AnimFxNode* node)
                 return false;
             }
 
-            eye_candy_art_id = base_eye_candy_art_id;
+            eye_candy_art_id = tig_art_eye_candy_id_type_set(base_eye_candy_art_id, 1);
             if (tig_art_exists(eye_candy_art_id) == TIG_OK) {
-                // FIXME: Setting eye candy type after checking existence of
-                // base aid. Foreground overlay and underlay perform existence
-                // check after type is set.
-                eye_candy_art_id = tig_art_eye_candy_id_type_set(eye_candy_art_id, 1);
                 if (node->scale == 4) {
                     if ((entry->flags & ANIMFX_LIST_ENTRY_CAN_AUTOSCALE) != 0) {
                         eye_candy_art_id = tig_art_eye_candy_id_scale_set(eye_candy_art_id, scale);
@@ -887,17 +880,15 @@ bool sub_4CD9C0(AnimFxListEntry* entry, int64_t obj)
     }
 
     if (entry->light_art_id != TIG_ART_ID_INVALID) {
+        int light_num = tig_art_num_get(entry->light_art_id);
         for (index = 0; index < 4; index++) {
-            // FIXME: Original code looks odd. Apparently it does not assign
-            // light art id to a variable and the check below refer to the
-            // `art_id` from earlier loops. In some circumstances that value
-            // is set to memory address of `entry`, which is obviously wrong.
             art_id = obj_arrayfield_uint32_get(obj, OBJ_F_OVERLAY_LIGHT_AID, index);
             if (art_id == TIG_ART_ID_INVALID) {
                 continue;
             }
 
-            if (tig_art_num_get(art_id) == num) {
+            if (tig_art_num_get(art_id) == light_num) {
+                object_overlay_set(obj, OBJ_F_OVERLAY_LIGHT_AID, index, TIG_ART_ID_INVALID);
                 return true;
             }
         }
@@ -1081,7 +1072,7 @@ void animfx_build_eye_candy_effect(int index, char* str)
 
     int art;
     int palette;
-    int scale;
+    int scale = 4;
     int blend;
     int sound;
     int art_effect;
@@ -1246,8 +1237,8 @@ void sub_4CE2A0(int index)
     AnimFxListEntry* entry;
 
     if (index >= dword_601738->size) {
-        dword_601738->size = index;
-        dword_601738->entries = (AnimFxListEntry*)REALLOC(dword_601738->entries, sizeof(AnimFxListEntry) * index);
+        dword_601738->size = index + 1;
+        dword_601738->entries = (AnimFxListEntry*)REALLOC(dword_601738->entries, sizeof(AnimFxListEntry) * dword_601738->size);
     }
 
     entry = &(dword_601738->entries[index]);

@@ -117,6 +117,7 @@ bool mes_load(const char* path, mes_file_handle_t* mes_file_handle_ptr)
     mes_file.num_entries = 0;
     mes_file.max_entries = 0;
     mes_file.entries = NULL;
+    mes_file.data = NULL;
 
     // Keep current path for error reporting.
     current_mes_file_path = path;
@@ -124,6 +125,14 @@ bool mes_load(const char* path, mes_file_handle_t* mes_file_handle_ptr)
 
     // Check if any entries were loaded.
     if (mes_file.num_entries == 0) {
+        if (mes_file.entries != NULL) {
+            FREE(mes_file.entries);
+            mes_file.entries = NULL;
+        }
+        if (mes_file.data != NULL) {
+            FREE(mes_file.data);
+            mes_file.data = NULL;
+        }
         if (mes_file_handle_ptr != NULL) {
             *mes_file_handle_ptr = MES_FILE_HANDLE_INVALID;
         }
@@ -596,7 +605,7 @@ bool parse_field(TigFile* stream, char* buffer)
         }
 
         // Store character in buffer if there's space.
-        if (pos < MAX_STRING) {
+        if (pos < MAX_STRING - 1) {
             buffer[pos++] = (char)ch;
         } else {
             too_long = true;

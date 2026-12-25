@@ -109,8 +109,8 @@ int tig_sound_init(TigInitInfo* init_info)
 void tig_sound_exit(void)
 {
     if (tig_sound_initialized) {
-        tig_sound_initialized = false;
         tig_sound_stop_all(0);
+        tig_sound_initialized = false;
         tig_file_cache_destroy(tig_sound_cache);
         AIL_quick_shutdown();
     }
@@ -340,7 +340,7 @@ int tig_sound_acquire_handle(TigSoundType type)
         abort();
     }
 
-    tig_debug_printf("No sound handle available for sound type %d! Current sounds are:\n");
+    tig_debug_printf("No sound handle available for sound type %d! Current sounds are:\n", type);
     for (index = 0; index < SOUND_HANDLE_MAX; index++) {
         // FIXME: This approach does not respect lower and upper bounds for the
         // requested sound type. Let's say we're out of music handles, it will

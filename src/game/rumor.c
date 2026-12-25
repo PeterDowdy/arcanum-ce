@@ -434,7 +434,7 @@ bool rumor_copy_known(int64_t src_obj, int64_t dst_obj)
     // Set known rumors (with non-zero timestamps) for the destination player.
     for (index = 0; index < MAX_RUMORS; index++) {
         if (timestamps[index] != 0) {
-            rumor_known_set(dst_obj, index);
+            rumor_known_set(dst_obj, rumor_idx_to_num(index));
         }
     }
 

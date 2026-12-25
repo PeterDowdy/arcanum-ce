@@ -313,9 +313,16 @@ bool sub_45A9B0(DateTime* datetime, unsigned int milliseconds)
 void datetime_sub_milliseconds(DateTime* datetime, unsigned int milliseconds)
 {
     if (datetime->milliseconds < milliseconds) {
-        datetime->milliseconds = milliseconds - datetime->milliseconds;
-        // TODO: Looks wrong, check.
-        datetime->days += datetime->milliseconds - milliseconds;
+        unsigned int deficit = milliseconds - datetime->milliseconds;
+        unsigned int days = deficit / 86400000;
+        unsigned int rem = deficit % 86400000;
+        if (rem > 0) {
+            days += 1;
+            datetime->milliseconds = 86400000 - rem;
+        } else {
+            datetime->milliseconds = 0;
+        }
+        datetime->days -= days;
     } else {
         datetime->milliseconds -= milliseconds;
     }

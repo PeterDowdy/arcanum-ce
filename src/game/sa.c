@@ -29,9 +29,7 @@ static bool sa_array_copy_to_flat_worker(void* entry, int key);
 void sa_allocate(SizeableArray** sa_ptr, int size)
 {
     if (*sa_ptr != NULL) {
-        // FIXME: Should call `sa_deallocate` here to also destroy the
-        // existing bitset.
-        FREE(*sa_ptr);
+        sa_deallocate(sa_ptr);
     }
 
     *sa_ptr = (SizeableArray*)MALLOC(sizeof(SizeableArray));

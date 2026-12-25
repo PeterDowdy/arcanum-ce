@@ -134,6 +134,7 @@ int64_t party_find_next(int* index_ptr)
         return OBJ_HANDLE_NULL;
     }
 
+    (*index_ptr)++;
     while (*index_ptr < PARTY_TABLE_SIZE) {
         if (dword_5FC32C[*index_ptr] == dword_5FC32C[index]) {
             return sub_4A2B60(*index_ptr);

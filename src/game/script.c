@@ -278,7 +278,7 @@ void script_set_callbacks(ScriptStartDialogFunc start_dialog_func, ScriptFloatLi
 bool script_execute(ScriptInvocation* invocation)
 {
     ScriptFlags flags;
-    int attachee_type;
+    int attachee_type = -1;
     bool script_num_changed;
     int saved_script_num;
     ScriptState state;
@@ -3062,12 +3062,11 @@ int script_resolve_focus_obj(ScriptFocusObject type, int index, ScriptState* sta
         object_list_followers(state->invocation->triggerer_obj, l);
 
         node = l->head;
-        while (node != NULL && cnt < 100) {
+        while (node != NULL && cnt < 99) {
             objs[cnt++] = node->obj;
             node = node->next;
         }
 
-        // FIXME: Possible overflow when cnt == 100.
         objs[cnt++] = state->invocation->triggerer_obj;
         break;
     case SFO_EVERY_SCENERY_IN_VICINITY:

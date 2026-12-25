@@ -446,7 +446,7 @@ void multiplayer_reset(void)
         dword_5F0E00 = false;
 
         tig_idxtable_exit(&stru_5E8940);
-        tig_idxtable_init(&stru_5E8940, 16);
+        tig_idxtable_init(&stru_5E8940, sizeof(S5E8940));
 
         while (dword_5F0DEC != NULL) {
             node = dword_5F0DEC;
@@ -1034,7 +1034,12 @@ void sub_4A2040(int a1)
 // 0x4A2070
 bool multiplayer_handle_network_event(int type, int client_id, void* data, int size)
 {
+    (void)type;
+    (void)client_id;
+    (void)data;
+    (void)size;
     // TODO: Incomplete.
+    return false;
 }
 
 // 0x4A2A30
@@ -1633,7 +1638,7 @@ bool save_char(const char* path, int64_t obj)
 
     flags = obj_field_int32_get(obj, OBJ_F_PC_FLAGS);
     flags |= OPCF_USE_ALT_DATA;
-    obj_field_int32_set(obj, OPCF_USE_ALT_DATA, flags);
+    obj_field_int32_set(obj, OBJ_F_PC_FLAGS, flags);
 
     sub_4A6010(obj);
 
@@ -1651,7 +1656,7 @@ bool save_char(const char* path, int64_t obj)
             break;
         }
 
-        if (tig_file_fwrite(&data, size, 1, stream) != 1) {
+        if (tig_file_fwrite(data, size, 1, stream) != 1) {
             break;
         }
 
@@ -1660,7 +1665,7 @@ bool save_char(const char* path, int64_t obj)
             break;
         }
 
-        if (tig_file_fwrite(scheme_rule, sizeof(*scheme_rule), 1, stream) != 1) {
+        if (tig_file_fwrite(scheme_rule, size, 1, stream) != 1) {
             break;
         }
 
@@ -1669,7 +1674,7 @@ bool save_char(const char* path, int64_t obj)
             break;
         }
 
-        if (tig_file_fwrite(scheme_name, sizeof(*scheme_rule), 1, stream) != 1) {
+        if (tig_file_fwrite(scheme_name, size, 1, stream) != 1) {
             break;
         }
 

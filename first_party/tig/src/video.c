@@ -238,7 +238,42 @@ int tig_video_fill(const TigRect* rect, tig_color_t color)
 // 0x51F8F0
 int tig_video_flip(void)
 {
-    SDL_UpdateTexture(tig_video_state.texture, NULL, tig_video_state.surface->pixels, tig_video_state.surface->pitch);
+    if (tig_video_gamma > 0.0f && tig_video_gamma != 1.0f) {
+        static uint8_t gamma_lut[256];
+        static float cached_gamma = 1.0f;
+        if (cached_gamma != tig_video_gamma) {
+            float inv = 1.0f / tig_video_gamma;
+            for (int i = 0; i < 256; i++) {
+                float v = SDL_powf((float)i / 255.0f, inv) * 255.0f;
+                if (v < 0.0f) v = 0.0f;
+                if (v > 255.0f) v = 255.0f;
+                gamma_lut[i] = (uint8_t)(v + 0.5f);
+            }
+            cached_gamma = tig_video_gamma;
+        }
+
+        void* dst_pixels = NULL;
+        int dst_pitch = 0;
+        if (SDL_LockTexture(tig_video_state.texture, NULL, &dst_pixels, &dst_pitch)) {
+            int h = tig_video_state.surface->h;
+            int w = tig_video_state.surface->w;
+            for (int y = 0; y < h; y++) {
+                const uint8_t* src = (const uint8_t*)tig_video_state.surface->pixels + y * tig_video_state.surface->pitch;
+                uint8_t* dst = (uint8_t*)dst_pixels + y * dst_pitch;
+                for (int x = 0; x < w; x++) {
+                    dst[0] = gamma_lut[src[0]];
+                    dst[1] = gamma_lut[src[1]];
+                    dst[2] = gamma_lut[src[2]];
+                    dst[3] = src[3];
+                    src += 4;
+                    dst += 4;
+                }
+            }
+            SDL_UnlockTexture(tig_video_state.texture);
+        }
+    } else {
+        SDL_UpdateTexture(tig_video_state.texture, NULL, tig_video_state.surface->pixels, tig_video_state.surface->pitch);
+    }
 
     SDL_RenderClear(tig_video_state.renderer);
     SDL_RenderTexture(tig_video_state.renderer, tig_video_state.texture, NULL, NULL);
@@ -384,29 +419,46 @@ int tig_video_fade(tig_color_t color, int steps, float duration, TigFadeFlags fl
 {
     int step;
 
-    (void)duration;
-
     if ((flags & TIG_FADE_IN) == 0) {
         // Enable faded state.
         tig_fade_state.enabled = true;
         tig_fade_state.color.r = (Uint8)tig_color_get_red(color);
         tig_fade_state.color.g = (Uint8)tig_color_get_green(color);
         tig_fade_state.color.b = (Uint8)tig_color_get_blue(color);
+        if (steps <= 0) {
+            tig_fade_state.color.a = 255;
+        }
     }
 
-    if ((flags & TIG_FADE_IN) != 0) {
-        // Fade in by gradually reducing alpha from 255 (fully opaque) to 0
-        // (completely transparent).
-        for (step = 0; step < steps; step++) {
-            tig_fade_state.color.a = (Uint8)(255 - step * 255 / steps);
-            tig_video_flip();
-        }
-    } else {
-        // Fade out by gradually increasing alpha from 0 (completely
-        // transparent) to 255 (fully opaque).
-        for (step = 0; step < steps; step++) {
-            tig_fade_state.color.a = (Uint8)(step * 255 / steps);
-            tig_video_flip();
+    if (steps > 0) {
+        Uint64 start_ms = SDL_GetTicks();
+        Uint64 total_ms = (duration > 0.0f) ? (Uint64)(duration * 1000.0f) : 0;
+
+        if ((flags & TIG_FADE_IN) != 0) {
+            for (step = 0; step < steps; step++) {
+                tig_fade_state.color.a = (Uint8)(255 - step * 255 / steps);
+                tig_video_flip();
+                if (total_ms > 0) {
+                    Uint64 target_ms = start_ms + (total_ms * (Uint64)(step + 1)) / (Uint64)steps;
+                    Uint64 now_ms = SDL_GetTicks();
+                    if (now_ms < target_ms) {
+                        SDL_Delay((Uint32)(target_ms - now_ms));
+                    }
+                }
+            }
+        } else {
+            for (step = 0; step < steps; step++) {
+                tig_fade_state.color.a = (Uint8)(step * 255 / steps);
+                tig_video_flip();
+                if (total_ms > 0) {
+                    Uint64 target_ms = start_ms + (total_ms * (Uint64)(step + 1)) / (Uint64)steps;
+                    Uint64 now_ms = SDL_GetTicks();
+                    if (now_ms < target_ms) {
+                        SDL_Delay((Uint32)(target_ms - now_ms));
+                    }
+                }
+            }
+            tig_fade_state.color.a = 255;
         }
     }
 
@@ -903,10 +955,10 @@ int tig_video_buffer_blit(TigVideoBufferBlitInfo* blit_info)
     }
 
     if (stretched) {
-        blit_src_rect.x += (int)((float)(blit_dst_rect.x - tmp_rect.x) / width_ratio);
-        blit_src_rect.y += (int)((float)(blit_dst_rect.y - tmp_rect.y) / height_ratio);
-        blit_src_rect.width -= (int)((float)(tmp_rect.width - blit_dst_rect.width) / width_ratio);
-        blit_src_rect.height -= (int)((float)(tmp_rect.height - blit_dst_rect.height) / height_ratio);
+        blit_src_rect.x += (int)((float)(blit_dst_rect.x - tmp_rect.x) * width_ratio);
+        blit_src_rect.y += (int)((float)(blit_dst_rect.y - tmp_rect.y) * height_ratio);
+        blit_src_rect.width -= (int)((float)(tmp_rect.width - blit_dst_rect.width) * width_ratio);
+        blit_src_rect.height -= (int)((float)(tmp_rect.height - blit_dst_rect.height) * height_ratio);
     } else {
         blit_src_rect.x += blit_dst_rect.x - tmp_rect.x;
         blit_src_rect.y += blit_dst_rect.y - tmp_rect.y;
@@ -1010,18 +1062,48 @@ int tig_video_buffer_blit(TigVideoBufferBlitInfo* blit_info)
         return TIG_OK;
     }
 
+    SDL_Surface* src_surface = blit_info->src_video_buffer->surface;
+    SDL_Surface* dst_surface = blit_info->dst_video_buffer->surface;
+    SDL_BlendMode prev_blend_mode = SDL_BLENDMODE_NONE;
+    uint8_t prev_alpha = 255;
+    bool restore_blend = false;
+
+    if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_BLEND_ALPHA_CONST) != 0) {
+        SDL_GetSurfaceBlendMode(src_surface, &prev_blend_mode);
+        SDL_GetSurfaceAlphaMod(src_surface, &prev_alpha);
+        SDL_SetSurfaceBlendMode(src_surface, SDL_BLENDMODE_BLEND);
+        SDL_SetSurfaceAlphaMod(src_surface, blit_info->alpha[0]);
+        restore_blend = true;
+    } else if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_BLEND_ADD) != 0) {
+        SDL_GetSurfaceBlendMode(src_surface, &prev_blend_mode);
+        SDL_GetSurfaceAlphaMod(src_surface, &prev_alpha);
+        SDL_SetSurfaceBlendMode(src_surface, SDL_BLENDMODE_ADD);
+        restore_blend = true;
+    } else if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_BLEND_MUL) != 0) {
+        SDL_GetSurfaceBlendMode(src_surface, &prev_blend_mode);
+        SDL_GetSurfaceAlphaMod(src_surface, &prev_alpha);
+        SDL_SetSurfaceBlendMode(src_surface, SDL_BLENDMODE_MUL);
+        restore_blend = true;
+    }
+
+    bool ok;
     if (stretched) {
         SDL_ScaleMode scale_mode = (blit_info->flags & TIG_VIDEO_BUFFER_BLIT_SCALE_LINEAR)
             ? SDL_SCALEMODE_LINEAR
             : SDL_SCALEMODE_NEAREST;
 
-        if (!SDL_BlitSurfaceScaled(blit_info->src_video_buffer->surface, &native_src_rect, blit_info->dst_video_buffer->surface, &native_dst_rect, scale_mode)) {
-            return TIG_ERR_GENERIC;
-        }
+        ok = SDL_BlitSurfaceScaled(src_surface, &native_src_rect, dst_surface, &native_dst_rect, scale_mode);
     } else {
-        if (!SDL_BlitSurface(blit_info->src_video_buffer->surface, &native_src_rect, blit_info->dst_video_buffer->surface, &native_dst_rect)) {
-            return TIG_ERR_GENERIC;
-        }
+        ok = SDL_BlitSurface(src_surface, &native_src_rect, dst_surface, &native_dst_rect);
+    }
+
+    if (restore_blend) {
+        SDL_SetSurfaceAlphaMod(src_surface, prev_alpha);
+        SDL_SetSurfaceBlendMode(src_surface, prev_blend_mode);
+    }
+
+    if (!ok) {
+        return TIG_ERR_GENERIC;
     }
 
     return TIG_OK;
@@ -1279,9 +1361,7 @@ bool tig_video_window_create(TigInitInfo* init_info)
     }
 
     if (!SDL_SetRenderVSync(renderer, 1)) {
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
-        return false;
+        tig_debug_printf("TIG Video: Warning: Could not enable VSync (%s)\n", SDL_GetError());
     }
 
     if (!SDL_SetRenderLogicalPresentation(renderer, init_info->width, init_info->height, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
@@ -1429,7 +1509,7 @@ int tig_video_buffer_data_to_bmp(SDL_Surface* surface, TigRect* rect, const char
         blit_rect.w = rect->width;
         blit_rect.h = rect->height;
 
-        if (!SDL_BlitSurface(surface, &blit_rect, intermediate_surface, &blit_rect)) {
+        if (!SDL_BlitSurface(surface, &blit_rect, intermediate_surface, NULL)) {
             SDL_DestroySurface(intermediate_surface);
             SDL_CloseIO(io);
             return TIG_ERR_GENERIC;

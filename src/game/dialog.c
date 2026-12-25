@@ -3545,7 +3545,7 @@ void sub_419260(DialogState* a1, const char* str)
         int value;
 
         while (*str != '\0') {
-            while (!SDL_isdigit(*str)) {
+            while (*str != '\0' && !SDL_isdigit(*str)) {
                 str++;
             }
 
@@ -3556,6 +3556,10 @@ void sub_419260(DialogState* a1, const char* str)
             index = atoi(str);
 
             while (*str != '\0' && *str != ' ') {
+                str++;
+            }
+
+            while (*str == ' ') {
                 str++;
             }
 

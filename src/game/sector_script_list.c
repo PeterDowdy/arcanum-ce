@@ -141,9 +141,7 @@ bool sector_script_list_save_with_dif(SectorScriptList* list, TigFile* stream)
         return false;
     }
 
-    // FIXME: This looks wrong. This flag should be unset after script list is
-    // saved.
-    list->flags |= SECTOR_SCRIPT_LIST_MODIFIED;
+    list->flags &= ~SECTOR_SCRIPT_LIST_MODIFIED;
 
     return true;
 }

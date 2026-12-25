@@ -100,13 +100,12 @@ void item_ui_activate(int64_t owner_obj, int64_t item_obj)
         }
     }
 
-    // TODO: Check, probably wrong.
     if (*tgt_ptr == TGT_NONE
         || ((*tgt_ptr & TGT_SELF) != 0
             && (*tgt_ptr & TGT_TILE) == 0)
         || *tgt_ptr == TGT_OBJ_RADIUS) {
         target_descriptor_set_loc(&td, obj_field_int64_get(owner_obj, OBJ_F_LOCATION));
-        spell_ui_apply(&td);
+        item_ui_apply(&td);
         return;
     }
 

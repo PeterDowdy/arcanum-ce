@@ -331,7 +331,7 @@ bool anim_goal_restart(AnimID* anim_id)
 
     if (!anim_id_to_run_info(anim_id, &run_info)) {
         anim_id_to_str(anim_id, str);
-        tig_debug_printf("Anim: anim_goal_restart: could not turn animID into a AnimRunInfo %s.\n");
+        tig_debug_printf("Anim: anim_goal_restart: could not turn animID into a AnimRunInfo %s.\n", str);
         return false;
     }
 
@@ -427,7 +427,7 @@ bool anim_allocate_this_run_index(AnimID* anim_id)
                 return false;
             }
 
-            anim_id->unique_id = slot;
+            anim_id->slot_num = slot;
             anim_id->field_8 = 0;
             break;
         }
@@ -436,7 +436,9 @@ bool anim_allocate_this_run_index(AnimID* anim_id)
     if (slot == 216) {
         if (anim_id->slot_num >= 0
             && anim_id->slot_num < 216
-            && (anim_run_info[anim_id->slot_num].flags & 0x1) != 0) {
+            && (anim_run_info[anim_id->slot_num].flags & 0x1) == 0) {
+            slot = anim_id->slot_num;
+        } else {
             for (slot = 0; slot < 216; slot++) {
                 run_info = &(anim_run_info[slot]);
                 if ((run_info->flags & 0x1) == 0) {
@@ -1146,7 +1148,7 @@ bool anim_find_next_of_type(int64_t obj, int type, AnimID* anim_id)
         return false;
     }
 
-    slot = anim_id != NULL ? anim_id->slot_num + 1 : anim_find_first(obj);
+    slot = anim_id != NULL ? anim_find_next(anim_id->slot_num, obj) : anim_find_first(obj);
     while (slot != -1 && slot != prev_slot) {
         prev_slot = slot;
         run_info = &(anim_run_info[slot]);

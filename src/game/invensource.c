@@ -167,8 +167,7 @@ void invensource_exit(void)
 void invensource_get_id_list(int id, InvenSourceSet* set)
 {
     if (invensource_initialized) {
-        // TODO: Since `id` is 1-based, `id < invensource_num_sets` looks wrong.
-        if (id > 0 && id < invensource_num_sets) {
+        if (id > 0 && id <= invensource_num_sets) {
             *set = invensource_sets[id - 1].set;
             return;
         }

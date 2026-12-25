@@ -141,7 +141,7 @@ void compat_splitpath(const char* path, char* drive, char* dir, char* fname, cha
         if (drive_size > COMPAT_MAX_DRIVE - 1) {
             drive_size = COMPAT_MAX_DRIVE - 1;
         }
-        strncpy(drive, path, drive_size);
+        strncpy(drive, drive_start, drive_size);
         drive[drive_size] = '\0';
     }
 
@@ -153,6 +153,7 @@ void compat_splitpath(const char* path, char* drive, char* dir, char* fname, cha
     while (*end != '\0') {
         if (*end == '/') {
             fname_start = end + 1;
+            ext_start = NULL;
         } else if (*end == '.') {
             ext_start = end;
         }

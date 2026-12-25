@@ -5435,10 +5435,9 @@ bool mainmenu_ui_message_filter(TigMessage* msg)
                     switch (idx) {
                     case 3:
                         if (mainmenu_ui_confirm_quit() == TIG_WINDOW_MODAL_DIALOG_CHOICE_OK) {
-                            // FIXME: Looks wrong.
-                            tig_button_hide(3);
+                            tig_button_hide(window->buttons[idx].button_handle);
 
-                            return sub_549310(3);
+                            return sub_549310(window->buttons[idx].button_handle);
                         }
                         return true;
                     case 4:
@@ -5457,10 +5456,9 @@ bool mainmenu_ui_message_filter(TigMessage* msg)
                     switch (idx) {
                     case 1:
                         if (mainmenu_ui_confirm_quit() == TIG_WINDOW_MODAL_DIALOG_CHOICE_OK) {
-                            // FIXME: Looks wrong.
-                            tig_button_hide(1);
+                            tig_button_hide(window->buttons[idx].button_handle);
 
-                            return sub_549310(1);
+                            return sub_549310(window->buttons[idx].button_handle);
                         }
                         return true;
                     case 2:

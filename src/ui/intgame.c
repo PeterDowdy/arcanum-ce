@@ -1372,9 +1372,9 @@ void iso_interface_create(tig_window_handle_t window_handle)
             return;
         }
 
-        // FIXME: Wrong rect (should be at 0,0).
+        TigRect fill_rect = { 0, 0, intgame_maintain_window_rects[index].width, intgame_maintain_window_rects[index].height };
         tig_window_fill(intgame_maintain_fs_windows[index],
-            &(intgame_maintain_window_rects[index]),
+            &fill_rect,
             tig_color_make(0, 0, 0));
     }
 
@@ -3844,8 +3844,7 @@ void sub_550000(int64_t critter_obj, Hotkey* hotkey, int inventory_location)
     if (item_obj != OBJ_HANDLE_NULL) {
         sound_id = sfx_item_sound(item_obj, critter_obj, OBJ_HANDLE_NULL, ITEM_SOUND_DROP);
     } else {
-        // FIXME: Looks wrong.
-        sound_id = inventory_location;
+        sound_id = -1;
     }
 
     if (sound_id != -1) {
@@ -4258,7 +4257,7 @@ bool intgame_message_window_write_text(tig_window_handle_t window_handle, char* 
 
     if (intgame_is_compact_interface()) {
         if (str[0] == '\0') {
-            // FIXME: Leaking font!
+            tig_font_pop();
             return true;
         }
 

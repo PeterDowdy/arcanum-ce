@@ -749,8 +749,7 @@ bool obj_validate_system(unsigned int flags)
 
                                 item_obj = obj_pool_perm_lookup(oid);
 
-                                // TODO: Looks wrong, validates `obj` instead of `item_obj`.
-                                if (!obj_handle_is_valid(obj)) {
+                                if (!obj_handle_is_valid(item_obj)) {
                                     tig_debug_printf("!VS  Inventory entry id resolved to invalid handle.  H: %" PRIx64 "\n", item_obj);
                                 }
                             }

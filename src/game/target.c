@@ -1081,9 +1081,11 @@ void target_list_add_obj_unless_off(TargetList* list, int64_t obj)
     }
 
     // Append object to the list.
-    list->entries[list->cnt].obj = obj;
-    list->entries[list->cnt].loc = 0;
-    list->cnt++;
+    if (list->cnt < 256) {
+        list->entries[list->cnt].obj = obj;
+        list->entries[list->cnt].loc = 0;
+        list->cnt++;
+    }
 }
 
 /**
@@ -1113,9 +1115,11 @@ void target_list_add_obj_unless_destroyed(TargetList* list, int64_t obj)
     }
 
     // Append object to the list.
-    list->entries[list->cnt].obj = obj;
-    list->entries[list->cnt].loc = 0;
-    list->cnt++;
+    if (list->cnt < 256) {
+        list->entries[list->cnt].obj = obj;
+        list->entries[list->cnt].loc = 0;
+        list->cnt++;
+    }
 }
 
 /**
@@ -1135,9 +1139,11 @@ void target_list_add_loc(TargetList* list, int64_t loc)
     }
 
     // Append location to the list.
-    list->entries[list->cnt].obj = OBJ_HANDLE_NULL;
-    list->entries[list->cnt].loc = loc;
-    list->cnt++;
+    if (list->cnt < 256) {
+        list->entries[list->cnt].obj = OBJ_HANDLE_NULL;
+        list->entries[list->cnt].loc = loc;
+        list->cnt++;
+    }
 }
 
 /**
@@ -1518,9 +1524,8 @@ void target_context_build_list(TargetContext* ctx)
             }
         } else {
             for (idx = 0; idx < targets->cnt; idx++) {
-                // FIXME: Leaking node when object handle is null.
-                mt_obj_node = mt_obj_node_create();
                 if (targets->entries[idx].obj != OBJ_HANDLE_NULL) {
+                    mt_obj_node = mt_obj_node_create();
                     mt_obj_node->obj = targets->entries[idx].obj;
                     mt_obj_node->next = *ctx->obj_list;
                     sub_443EB0(mt_obj_node->obj, &(mt_obj_node->field_8));

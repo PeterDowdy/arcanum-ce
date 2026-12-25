@@ -13523,11 +13523,7 @@ bool anim_goal_run_to_tile(int64_t obj, int64_t loc)
     }
 
     run_info = &(anim_run_info[stru_5A1908.slot_num]);
-    run_info->flags |= 0x40;
-
-    // TODO: Looks wrong, checking for 0 immediately after OR'ing 0x40.
-    if (run_info->flags == 0
-        && critter_encumbrance_level_get(run_info->anim_obj) < ENCUMBRANCE_LEVEL_SIGNIFICANT) {
+    if (critter_encumbrance_level_get(run_info->anim_obj) < ENCUMBRANCE_LEVEL_SIGNIFICANT) {
         run_info->flags |= 0x40;
     }
 
@@ -13545,10 +13541,7 @@ bool anim_goal_run_to_tile(int64_t obj, int64_t loc)
 
         if (tig_net_is_host()) {
             run_info->goals[0].params[AGDATA_TARGET_TILE].loc = loc;
-            run_info->flags |= 0x40;
-
-            if (run_info->flags == 0
-                && critter_encumbrance_level_get(run_info->anim_obj) < ENCUMBRANCE_LEVEL_SIGNIFICANT) {
+            if (critter_encumbrance_level_get(run_info->anim_obj) < ENCUMBRANCE_LEVEL_SIGNIFICANT) {
                 run_info->flags |= 0x40;
             }
 
@@ -15205,13 +15198,9 @@ bool sub_4372B0(int64_t a1, int64_t a2)
     while (index != -1) {
         run_info = &(anim_run_info[index]);
         goal_index = run_info->current_goal;
-        if (goal_index >= 0) {
-            // FIXME: Refactor.
-            goal_index++;
-            do {
-                run_info->goals[0].params[AGDATA_PARENT_OBJ].obj = a2;
-                goal_index--;
-            } while (goal_index != 0);
+        while (goal_index >= 0) {
+            run_info->goals[goal_index].params[AGDATA_PARENT_OBJ].obj = a2;
+            goal_index--;
         }
 
         index = anim_find_next(index, a1);
@@ -15322,9 +15311,7 @@ bool anim_play_weapon_fx(CombatContext* combat, int64_t source_obj, int64_t targ
     }
 
     if (which == ANIM_WEAPON_EYE_CANDY_TYPE_HIT) {
-        // TODO: Check if there is a bug in fx id type, probably should be
-        // 4 (secondary hit).
-        sub_4CCD20(&weapon_eye_candies, &node, target_obj, -1, fx_id + 5);
+        sub_4CCD20(&weapon_eye_candies, &node, target_obj, -1, fx_id + ANIM_WEAPON_EYE_CANDY_TYPE_SECONDARY_HIT);
         node.animate = true;
         node.max_simultaneous_effects = 0;
         node.flags |= ANIMFX_PLAY_STACK;
@@ -15502,16 +15489,18 @@ int sub_437990(int64_t obj, tig_art_id_t art_id, int speed)
 // 0x437C50
 bool sub_437C50(AnimRunInfo* run_info, int end, int64_t* x, int64_t* y)
 {
-    int64_t loc;
+    int64_t loc = 0;
     int idx;
 
-    if (run_info != NULL
-        && run_info->anim_obj != OBJ_HANDLE_NULL
-        && run_info->path.field_E8 != 0) {
-        loc = run_info->path.field_E8;
-        for (idx = 0; idx <= end; idx++) {
-            location_in_dir(loc, run_info->path.rotations[idx], &loc);
-        }
+    if (run_info == NULL
+        || run_info->anim_obj == OBJ_HANDLE_NULL
+        || run_info->path.field_E8 == 0) {
+        return false;
+    }
+
+    loc = run_info->path.field_E8;
+    for (idx = 0; idx <= end; idx++) {
+        location_in_dir(loc, run_info->path.rotations[idx], &loc);
     }
 
     if (x != NULL && y != NULL) {

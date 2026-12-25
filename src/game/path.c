@@ -1008,7 +1008,209 @@ int sub_4209C0(WmapPathInfo* path_info)
 // 0x420E30
 int sub_420E30(PathCreateInfo* path_create_info, tig_duration_t ms)
 {
-    // TODO: Incomplete.
+    tig_timestamp_t start_ts;
+    tig_timer_now(&start_ts);
+
+    int64_t from_x = LOCATION_GET_X(path_create_info->from);
+    int64_t from_y = LOCATION_GET_Y(path_create_info->from);
+    int64_t to_x = LOCATION_GET_X(path_create_info->to);
+    int64_t to_y = LOCATION_GET_Y(path_create_info->to);
+
+    if (from_x == to_x && from_y == to_y) {
+        return 0;
+    }
+
+    int64_t min_x = (from_x < to_x ? from_x : to_x) - 24;
+    int64_t min_y = (from_y < to_y ? from_y : to_y) - 24;
+    int64_t max_x = (from_x > to_x ? from_x : to_x) + 24;
+    int64_t max_y = (from_y > to_y ? from_y : to_y) + 24;
+
+    int grid_w = (int)(max_x - min_x + 1);
+    int grid_h = (int)(max_y - min_y + 1);
+    if (grid_w <= 0 || grid_h <= 0 || grid_w > 256 || grid_h > 256) {
+        return 0;
+    }
+
+    int total_cells = grid_w * grid_h;
+    int* g_cost = (int*)CALLOC((size_t)total_cells, sizeof(int));
+    int* parent = (int*)MALLOC((size_t)total_cells * sizeof(int));
+    uint8_t* closed = (uint8_t*)CALLOC((size_t)total_cells, sizeof(uint8_t));
+    int* heap_nodes = (int*)MALLOC((size_t)(total_cells + 1) * sizeof(int));
+    int* heap_f = (int*)MALLOC((size_t)(total_cells + 1) * sizeof(int));
+    if (g_cost == NULL || parent == NULL || closed == NULL || heap_nodes == NULL || heap_f == NULL) {
+        FREE(g_cost);
+        FREE(parent);
+        FREE(closed);
+        FREE(heap_nodes);
+        FREE(heap_f);
+        return 0;
+    }
+
+    for (int i = 0; i < total_cells; i++) {
+        parent[i] = -1;
+    }
+
+    unsigned int flags = path_translate_flags(path_create_info->flags);
+    bool ignore_blocking = (path_create_info->flags & PATH_FLAG_0x0008) != 0;
+
+    int start_idx = (int)(from_y - min_y) * grid_w + (int)(from_x - min_x);
+    int target_idx = (int)(to_y - min_y) * grid_w + (int)(to_x - min_x);
+
+    g_cost[start_idx] = 1;
+    int heap_size = 1;
+    heap_nodes[1] = start_idx;
+    heap_f[1] = path_dist(start_idx, target_idx, grid_w) * 10;
+
+    int best_idx = start_idx;
+    int best_h = path_dist(start_idx, target_idx, grid_w);
+    int iterations = 0;
+    bool found = false;
+
+    while (heap_size > 0) {
+        if ((++iterations & 63) == 0 && ms > 0 && tig_timer_elapsed(start_ts) >= ms) {
+            break;
+        }
+
+        int cur = heap_nodes[1];
+        heap_nodes[1] = heap_nodes[heap_size];
+        heap_f[1] = heap_f[heap_size];
+        heap_size--;
+
+        int pos = 1;
+        while (true) {
+            int l = pos * 2;
+            int r = l + 1;
+            int smallest = pos;
+            if (l <= heap_size && heap_f[l] < heap_f[smallest]) {
+                smallest = l;
+            }
+            if (r <= heap_size && heap_f[r] < heap_f[smallest]) {
+                smallest = r;
+            }
+            if (smallest == pos) {
+                break;
+            }
+            int tn = heap_nodes[pos];
+            int tf = heap_f[pos];
+            heap_nodes[pos] = heap_nodes[smallest];
+            heap_f[pos] = heap_f[smallest];
+            heap_nodes[smallest] = tn;
+            heap_f[smallest] = tf;
+            pos = smallest;
+        }
+
+        if (closed[cur]) {
+            continue;
+        }
+        closed[cur] = 1;
+
+        if (cur == target_idx) {
+            found = true;
+            best_idx = cur;
+            break;
+        }
+
+        int cur_h = path_dist(cur, target_idx, grid_w);
+        if (cur_h < best_h) {
+            best_h = cur_h;
+            best_idx = cur;
+        }
+
+        int cx = cur % grid_w;
+        int cy = cur / grid_w;
+        int64_t cur_loc = location_make(min_x + cx, min_y + cy);
+
+        for (int rot = 0; rot < 8; rot++) {
+            int64_t adj_loc;
+            location_in_dir(cur_loc, rot, &adj_loc);
+            int nx = (int)(LOCATION_GET_X(adj_loc) - min_x);
+            int ny = (int)(LOCATION_GET_Y(adj_loc) - min_y);
+            if (nx < 0 || nx >= grid_w || ny < 0 || ny >= grid_h) {
+                continue;
+            }
+
+            int nidx = ny * grid_w + nx;
+            if (closed[nidx]) {
+                continue;
+            }
+
+            if (nidx != target_idx && !ignore_blocking) {
+                if (tile_is_blocking(adj_loc, flags)) {
+                    continue;
+                }
+            }
+
+            int step_cost = (rot & 1) ? 14 : 10;
+            if ((path_create_info->flags & PATH_FLAG_0x0400) != 0
+                && get_fire_at_location(adj_loc) != OBJ_HANDLE_NULL) {
+                step_cost += 80;
+            }
+
+            int new_g = g_cost[cur] + step_cost;
+            if (g_cost[nidx] == 0 || new_g < g_cost[nidx]) {
+                g_cost[nidx] = new_g;
+                parent[nidx] = cur;
+                int f = new_g + path_dist(nidx, target_idx, grid_w) * 10;
+
+                if (heap_size < total_cells) {
+                    int idx_h = ++heap_size;
+                    heap_nodes[idx_h] = nidx;
+                    heap_f[idx_h] = f;
+                    while (idx_h > 1 && heap_f[idx_h] < heap_f[idx_h / 2]) {
+                        int tn = heap_nodes[idx_h];
+                        int tf = heap_f[idx_h];
+                        heap_nodes[idx_h] = heap_nodes[idx_h / 2];
+                        heap_f[idx_h] = heap_f[idx_h / 2];
+                        heap_nodes[idx_h / 2] = tn;
+                        heap_f[idx_h / 2] = tf;
+                        idx_h /= 2;
+                    }
+                }
+            }
+        }
+    }
+
+    int end_idx = found ? target_idx : best_idx;
+    int step = 0;
+    int trace = end_idx;
+    while (trace != -1 && trace != start_idx) {
+        trace = parent[trace];
+        step++;
+    }
+
+    if (step == 0 || step > path_create_info->max_rotations) {
+        if (step > path_create_info->max_rotations && path_create_info->max_rotations > 0) {
+            /* Return the first `max_rotations` steps toward the goal. */
+            int excess = step - path_create_info->max_rotations;
+            trace = end_idx;
+            while (excess-- > 0 && trace != -1) {
+                trace = parent[trace];
+            }
+            end_idx = trace;
+            step = path_create_info->max_rotations;
+        } else {
+            step = 0;
+        }
+    }
+
+    if (step > 0) {
+        trace = end_idx;
+        for (int i = step - 1; i >= 0; i--) {
+            path_create_info->rotations[i] = sub_420110(parent[trace], trace, grid_w);
+            trace = parent[trace];
+        }
+        if (found && (path_create_info->flags & PATH_FLAG_0x0001) != 0) {
+            step--;
+        }
+    }
+
+    FREE(g_cost);
+    FREE(parent);
+    FREE(closed);
+    FREE(heap_nodes);
+    FREE(heap_f);
+
+    return step;
 }
 
 // 0x421AC0
