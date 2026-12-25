@@ -111,6 +111,14 @@ DialogUiEntry* sub_567420(int64_t obj)
 {
     int index = 0;
 
+    if (obj != OBJ_HANDLE_NULL) {
+        for (int i = 0; i < MAX_ENTRIES; i++) {
+            if (stru_66DAB8[i].field_1850 && stru_66DAB8[i].state.pc_obj == obj) {
+                return &(stru_66DAB8[i]);
+            }
+        }
+    }
+
     return &(stru_66DAB8[index]);
 }
 

@@ -628,6 +628,22 @@ bool multiplayer_start(void)
     return true;
 }
 
+bool multiplayer_host_start(uint16_t port)
+{
+    multiplayer_lock_cnt = 0;
+    if (tig_net_host_on(port) != TIG_OK) {
+        return false;
+    }
+
+    sub_4A2AE0(0);
+    tig_net_on_message(multiplayer_handle_message);
+    tig_net_on_message_validation(multiplayer_validate_message);
+    tig_net_on_network_event(multiplayer_handle_network_event);
+    dword_5F0E00 = false;
+
+    return true;
+}
+
 // 0x49CC20
 bool multiplayer_end(void)
 {

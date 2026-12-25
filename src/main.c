@@ -132,7 +132,7 @@ int main(int argc, char** argv)
             }
         }
         tig_net_set_connect_address("0.0.0.0", port);
-        tig_net_host_on(port);
+        multiplayer_host_start(port);
     }
 
     pch = strstr(lpCmdLine, "-connect=");

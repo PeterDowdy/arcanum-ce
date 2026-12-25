@@ -13,6 +13,7 @@
 #include "game/hrp.h"
 #include "game/item.h"
 #include "game/map.h"
+#include "game/multiplayer.h"
 #include "game/mes.h"
 #include "game/obj.h"
 #include "game/obj_private.h"
@@ -63,6 +64,7 @@ static TigWindowModalDialogChoice mainmenu_ui_confirm(int num);
 static void sub_541830(char* dst, const char* src);
 static void sub_5418A0(char* str, TigRect* rect, tig_font_handle_t font, unsigned int flags);
 static void mainmenu_ui_create_mainmenu(void);
+static bool mainmenu_ui_press_multiplayer(tig_button_handle_t button_handle);
 static void mainmenu_ui_draw_version(void);
 static bool mainmenu_ui_press_mainmenu_in_play(tig_button_handle_t button_handle);
 static bool mainmenu_ui_press_mainmenu_in_play_locked(tig_button_handle_t button_handle);
@@ -464,12 +466,19 @@ static int dword_5C4070[3] = {
 // 0x5C407C
 static char off_5C407C[] = "...";
 
-// 0x5C5818
-static MainMenuButtonInfo mainmenu_ui_mainmenu_no_multiplayer_buttons[] = {
+// 0x5C5818 (restored 5-button retail main menu with MultiPlayer)
+static MainMenuButtonInfo mainmenu_ui_mainmenu_buttons[] = {
     { 410, 143, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_SINGLE_PLAYER, 0, 0, { 0 }, -1 },
-    { 410, 193, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_OPTIONS, 0, 0, { 0 }, -1 },
-    { 410, 243, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_CREDITS, 0, 0, { 0 }, -1 },
-    { 410, 293, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_0, 0, 0, { 0 }, -1 },
+    { 410, 193, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_MULTIPLAYER, 0, 0, { 0 }, -1 },
+    { 410, 243, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_OPTIONS, 0, 0, { 0 }, -1 },
+    { 410, 293, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_CREDITS, 0, 0, { 0 }, -1 },
+    { 410, 343, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_0, 0, 0, { 0 }, -1 },
+};
+
+static MainMenuButtonInfo mainmenu_ui_multiplayer_buttons[] = {
+    { 410, 168, -1, TIG_BUTTON_HANDLE_INVALID, -1, 0, 0, { 0 }, -1 },
+    { 410, 218, -1, TIG_BUTTON_HANDLE_INVALID, -1, 0, 0, { 0 }, -1 },
+    { 410, 268, -1, TIG_BUTTON_HANDLE_INVALID, MM_WINDOW_MAINMENU, 0, 0, { 0 }, -1 },
 };
 
 // 0x5C4170
@@ -483,9 +492,42 @@ static MainMenuWindowInfo mainmenu_ui_mainmenu_window_info = {
     NULL,
     NULL,
     NULL,
-    460,
-    SDL_arraysize(mainmenu_ui_mainmenu_no_multiplayer_buttons),
-    mainmenu_ui_mainmenu_no_multiplayer_buttons,
+    10,
+    SDL_arraysize(mainmenu_ui_mainmenu_buttons),
+    mainmenu_ui_mainmenu_buttons,
+    0,
+    0,
+    0xD,
+    {
+        { -1, 0, 0 },
+        { -1, 0, 0 },
+    },
+    NULL,
+    NULL,
+    { 0 },
+    NULL,
+    { 0 },
+    NULL,
+    0,
+    0,
+    0,
+    -1,
+    0,
+};
+
+static MainMenuWindowInfo mainmenu_ui_multiplayer_window_info = {
+    329,
+    NULL,
+    NULL,
+    0,
+    NULL,
+    mainmenu_ui_press_multiplayer,
+    NULL,
+    NULL,
+    NULL,
+    220,
+    SDL_arraysize(mainmenu_ui_multiplayer_buttons),
+    mainmenu_ui_multiplayer_buttons,
     0,
     0,
     0xD,
@@ -1255,6 +1297,7 @@ static MainMenuWindowInfo* main_menu_window_info[MM_WINDOW_COUNT] = {
     /*                MM_WINDOW_CHAREDIT */ &mainmenu_ui_charedit_info,
     /*                    MM_WINDOW_SHOP */ &mainmenu_ui_shop_info,
     /*                 MM_WINDOW_CREDITS */ &mainmenu_ui_credits_window_info,
+    /*             MM_WINDOW_MULTIPLAYER */ &mainmenu_ui_multiplayer_window_info,
     /*                      MM_WINDOW_26 */ &stru_5C4338,
 };
 
@@ -1988,6 +2031,35 @@ void mainmenu_ui_create_mainmenu(void)
     mainmenu_ui_create_window();
     ++dword_64C43C;
     mainmenu_ui_draw_version();
+}
+
+static bool mainmenu_ui_press_multiplayer(tig_button_handle_t button_handle)
+{
+    MainMenuWindowInfo* window = main_menu_window_info[mainmenu_ui_window_type];
+
+    if (button_handle == window->buttons[0].button_handle) {
+        /* Join Game */
+        if (multiplayer_start()) {
+            mainmenu_ui_push_window_stack(MM_WINDOW_MULTIPLAYER);
+            mainmenu_ui_window_type = MM_WINDOW_PICK_NEW_OR_PREGEN;
+            mainmenu_ui_create_window();
+            return true;
+        }
+        return false;
+    }
+
+    if (button_handle == window->buttons[1].button_handle) {
+        /* Host Game */
+        if (multiplayer_host_start(TIG_NET_DEFAULT_PORT)) {
+            mainmenu_ui_push_window_stack(MM_WINDOW_MULTIPLAYER);
+            mainmenu_ui_window_type = MM_WINDOW_PICK_NEW_OR_PREGEN;
+            mainmenu_ui_create_window();
+            return true;
+        }
+        return false;
+    }
+
+    return true;
 }
 
 // 0x541AC0

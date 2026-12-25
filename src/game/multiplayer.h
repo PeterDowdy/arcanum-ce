@@ -21,6 +21,7 @@ bool mutliplayer_load(GameLoadInfo* load_info);
 bool multiplayer_mod_load(void);
 void multiplayer_mod_unload(void);
 bool multiplayer_start(void);
+bool multiplayer_host_start(uint16_t port);
 bool multiplayer_end(void);
 void sub_49CC50(void);
 bool sub_49CC70(const char* a1, const char* a2);
