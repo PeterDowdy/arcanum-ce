@@ -14,6 +14,7 @@
 #include "tig/message.h"
 #include "tig/mouse.h"
 #include "tig/movie.h"
+#include "tig/net.h"
 #include "tig/palette.h"
 #include "tig/rect.h"
 #include "tig/sound.h"
@@ -147,6 +148,7 @@ void tig_ping(void)
     tig_message_ping();
     tig_sound_ping();
     tig_art_ping();
+    tig_net_ping();
 }
 
 // 0x51F300

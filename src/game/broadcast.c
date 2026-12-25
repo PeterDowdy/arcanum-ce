@@ -1,5 +1,8 @@
 #include "game/broadcast.h"
 
+#include "game/mp_utils.h"
+#include "net_compat.h"
+
 #include "game/ai.h"
 #include "game/anim.h"
 #include "game/critter.h"
@@ -177,6 +180,17 @@ int broadcast_match_str_to_base_type(const char* str)
 // 0x4C2F00
 void broadcast_msg(int64_t obj, Broadcast* bcast)
 {
+    if (tig_net_is_active() && bcast != NULL) {
+        PacketBroadcast pkt;
+        memset(&pkt, 0, sizeof(pkt));
+        pkt.type = 129;
+        if (obj != OBJ_HANDLE_NULL) {
+            pkt.oid = obj_get_id(obj);
+        }
+        pkt.bcast = *bcast;
+        tig_net_send_app_all(&pkt, sizeof(pkt));
+    }
+
     broadcast_msg_client(obj, bcast);
 }
 

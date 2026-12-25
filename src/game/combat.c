@@ -1,5 +1,7 @@
 #include "game/combat.h"
 
+#include "net_compat.h"
+
 #define _USE_MATH_DEFINES
 #include <math.h>
 #include <stdio.h>
@@ -3110,6 +3112,10 @@ bool combat_turn_based_start(void)
     ObjectNode* node;
 
     combat_debug(OBJ_HANDLE_NULL, "TB Start");
+
+    if (tig_net_is_active()) {
+        return false;
+    }
 
     if (combat_turn_based_active) {
         return true;

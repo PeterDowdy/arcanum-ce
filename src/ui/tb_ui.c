@@ -499,7 +499,7 @@ bool sub_57D150(const char* name, const char* a2)
     mes_get_msg(mes_file, &mes_file_entry);
     modal_info.keys[TIG_WINDOW_MODAL_DIALOG_CHOICE_CANCEL] = mes_file_entry.str[0];
 
-    mes_file_entry.num = 1902; // "The character %s already exists. Do you wish to overwrite the file?""
+    mes_file_entry.num = 1904; // "The character %s already exists. Do you wish to overwrite the file?"
     mes_get_msg(mes_file, &mes_file_entry);
     snprintf(buffer, sizeof(buffer), mes_file_entry.str, name);
     modal_info.text = buffer;

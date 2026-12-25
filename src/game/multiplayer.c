@@ -970,7 +970,98 @@ bool multiplayer_map_open_by_name(const char* name)
 // 0x49D690
 void multiplayer_handle_message(void* msg)
 {
-    // TODO: Incomplete.
+    int type;
+
+    if (msg == NULL) {
+        return;
+    }
+
+    type = *(int*)msg;
+    switch (type) {
+    case 2: {
+        PacketGamePlayerList* pkt = (PacketGamePlayerList*)msg;
+        if (!tig_net_is_host()) {
+            int cnt = tig_net_local_server_get_max_players();
+            for (int index = 0; index < cnt && index < NUM_PLAYERS; index++) {
+                stru_5E8AD0[index].field_8 = pkt->oids[index];
+            }
+        }
+        break;
+    }
+    case 8: {
+        Packet8* pkt = (Packet8*)msg;
+        if (tig_net_is_host()) {
+            tig_net_send_app_except(pkt, sizeof(*pkt), tig_net_current_sender_id());
+        }
+        if (pkt->modify_data.loc != 0) {
+            int64_t obj = OBJ_HANDLE_NULL;
+            if (sub_4A1F60(tig_net_current_sender_id(), &obj) && obj != OBJ_HANDLE_NULL) {
+                sub_4A1F30(obj, pkt->modify_data.loc, pkt->offset_x, pkt->offset_y);
+            }
+        }
+        break;
+    }
+    case 11: {
+        PacketCombatModeSet* pkt = (PacketCombatModeSet*)msg;
+        int64_t obj = obj_pool_perm_lookup(pkt->oid);
+        if (obj != OBJ_HANDLE_NULL) {
+            if (pkt->active) {
+                combat_critter_activate_combat_mode(obj);
+            } else {
+                combat_critter_deactivate_combat_mode(obj);
+            }
+        }
+        if (tig_net_is_host()) {
+            tig_net_send_app_except(pkt, sizeof(*pkt), tig_net_current_sender_id());
+        }
+        break;
+    }
+    case 27: {
+        Packet27* pkt = (Packet27*)msg;
+        int64_t obj = obj_pool_perm_lookup(pkt->oid);
+        if (obj != OBJ_HANDLE_NULL) {
+            sub_4A1F30(obj, pkt->loc, 0, 0);
+        }
+        if (tig_net_is_host()) {
+            tig_net_send_app_except(pkt, sizeof(*pkt), tig_net_current_sender_id());
+        }
+        break;
+    }
+    case 28: {
+        Packet28* pkt = (Packet28*)msg;
+        int64_t item_obj = obj_pool_perm_lookup(pkt->item_oid);
+        if (item_obj != OBJ_HANDLE_NULL) {
+            item_wield_set(item_obj, pkt->inventory_location);
+        }
+        if (tig_net_is_host()) {
+            tig_net_send_app_except(pkt, sizeof(*pkt), tig_net_current_sender_id());
+        }
+        break;
+    }
+    case 46: {
+        Packet46* pkt = (Packet46*)msg;
+        if (pkt->player >= 0 && pkt->player < NUM_PLAYERS) {
+            tig_net_client_set_ready(pkt->player);
+        }
+        break;
+    }
+    case 129: {
+        PacketBroadcast* pkt = (PacketBroadcast*)msg;
+        int64_t obj = obj_pool_perm_lookup(pkt->oid);
+        if (obj == OBJ_HANDLE_NULL) {
+            sub_4A1F60(tig_net_current_sender_id(), &obj);
+        }
+        if (obj != OBJ_HANDLE_NULL) {
+            broadcast_msg_client(obj, &pkt->bcast);
+        }
+        if (tig_net_is_host()) {
+            tig_net_send_app_except(pkt, sizeof(*pkt), tig_net_current_sender_id());
+        }
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 // 0x4A1F30
@@ -1034,12 +1125,37 @@ void sub_4A2040(int a1)
 // 0x4A2070
 bool multiplayer_handle_network_event(int type, int client_id, void* data, int size)
 {
-    (void)type;
-    (void)client_id;
     (void)data;
     (void)size;
-    // TODO: Incomplete.
-    return false;
+
+    switch (type) {
+    case TIG_NET_EVENT_CLIENT_JOINED:
+        if (client_id >= 0 && client_id < NUM_PLAYERS) {
+            sub_49CB80(&(stru_5E8AD0[client_id]));
+            if (tig_net_is_host()) {
+                multiplayer_send_player_list();
+            }
+        }
+        return true;
+    case TIG_NET_EVENT_CLIENT_LEFT:
+        if (client_id >= 0 && client_id < NUM_PLAYERS) {
+            sub_49CB80(&(stru_5E8AD0[client_id]));
+            if (tig_net_is_host()) {
+                multiplayer_send_player_list();
+            }
+        }
+        return true;
+    case TIG_NET_EVENT_HOST_DISCONNECTED:
+        multiplayer_end();
+        return true;
+    case TIG_NET_EVENT_XFER_COMPLETE:
+        if (client_id >= 0 && client_id < NUM_PLAYERS) {
+            tig_net_client_set_ready(client_id);
+        }
+        return true;
+    default:
+        return false;
+    }
 }
 
 // 0x4A2A30
@@ -1555,7 +1671,7 @@ bool sub_4A38B0(bool (*func)(tig_button_handle_t), tig_button_handle_t button_ha
         TimeEvent timeevent;
         DateTime datetime;
 
-        pkt.type = sub_529520();
+        pkt.type = 46;
         pkt.player = sub_529520();
         sub_4A39D0(func, button_handle);
         tig_net_send_app_all(&pkt, sizeof(pkt));

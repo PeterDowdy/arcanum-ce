@@ -12,6 +12,13 @@
 #include "game/target.h"
 #include "game/ui.h"
 
+typedef struct PacketBroadcast {
+    int type;
+    int padding_4;
+    ObjectID oid;
+    Broadcast bcast;
+} PacketBroadcast;
+
 typedef struct PacketGamePlayerList {
     /* 0000 */ int type;
     /* 0004 */ int padding_4;

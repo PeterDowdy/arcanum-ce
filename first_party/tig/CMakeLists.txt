@@ -21,6 +21,7 @@ set(HDRS
     "include/tig/message.h"
     "include/tig/mouse.h"
     "include/tig/movie.h"
+    "include/tig/net.h"
     "include/tig/palette.h"
     "include/tig/rect.h"
     "include/tig/sound.h"
@@ -54,6 +55,7 @@ set(SRCS
     "src/message.c"
     "src/mouse.c"
     "src/movie.c"
+    "src/net.c"
     "src/palette.c"
     "src/rect.c"
     "src/sound.c"
@@ -86,6 +88,7 @@ if(WIN32)
         _CRT_NONSTDC_NO_WARNINGS
         _CRT_SECURE_NO_WARNINGS
     )
+    target_link_libraries(tig_common INTERFACE ws2_32)
 endif()
 
 add_library(tig STATIC

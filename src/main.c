@@ -27,7 +27,9 @@
 #include "game/location.h"
 #include "game/magictech.h"
 #include "game/map.h"
+#include "game/multiplayer.h"
 #include "game/name.h"
+#include "net_compat.h"
 #include "game/obj.h"
 #include "game/object.h"
 #include "game/path.h"
@@ -114,10 +116,44 @@ int main(int argc, char** argv)
 
     pch = strstr(lpCmdLine, "-vidfreed");
     if (pch != NULL) {
-        value = atoi(pch + 8);
+        value = atoi(pch + 9);
         if (value > 0) {
             tig_art_cache_set_video_memory_fullness(value);
         }
+    }
+
+    pch = strstr(lpCmdLine, "-host");
+    if (pch != NULL) {
+        uint16_t port = TIG_NET_DEFAULT_PORT;
+        if (pch[5] == '=') {
+            int p = atoi(pch + 6);
+            if (p > 0 && p < 65536) {
+                port = (uint16_t)p;
+            }
+        }
+        tig_net_set_connect_address("0.0.0.0", port);
+        tig_net_host_on(port);
+    }
+
+    pch = strstr(lpCmdLine, "-connect=");
+    if (pch != NULL) {
+        char host_buf[128];
+        uint16_t port = TIG_NET_DEFAULT_PORT;
+        const char* start = pch + 9;
+        size_t len = 0;
+        while (start[len] != '\0' && start[len] != ' ' && start[len] != ':' && len < sizeof(host_buf) - 1) {
+            host_buf[len] = start[len];
+            len++;
+        }
+        host_buf[len] = '\0';
+        if (start[len] == ':') {
+            int p = atoi(start + len + 1);
+            if (p > 0 && p < 65536) {
+                port = (uint16_t)p;
+            }
+        }
+        tig_net_set_connect_address(host_buf, port);
+        multiplayer_start();
     }
 
     if (strstr(lpCmdLine, "-animcatchup") != NULL) {
