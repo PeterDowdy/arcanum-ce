@@ -106,7 +106,7 @@ bool text_filter_sleeping_init(void)
 
     if (!mes_load(TEXT_FILTER_SLEEP_MES_FILE_NAME, &mes_file)) {
         tig_debug_printf("text_filter_sleeping_init: ERROR: couldn't load message file: %s!\n", TEXT_FILTER_SLEEP_MES_FILE_NAME);
-        exit(EXIT_SUCCESS); // FIXME: Should be `EXIT_FAILURE`.
+        exit(EXIT_FAILURE);
     }
 
     text_filter_sleeping_strings = (char**)CALLOC(sizeof(*text_filter_sleeping_strings), capacity);
@@ -163,6 +163,53 @@ bool text_filter_sleeping_validate(int64_t obj)
 // 0x4F6BB0
 void text_filter_sleeping_process(const char* src, char** dst)
 {
-    *dst = STRDUP(src);
-    // TODO: Incomplete.
+    char* out;
+    size_t len;
+    size_t pos;
+    size_t rep_idx;
+
+    if (src == NULL || text_filter_sleeping_replacement_str == NULL || text_filter_sleeping_replacement_length == 0) {
+        *dst = STRDUP(src != NULL ? src : "");
+        return;
+    }
+
+    len = strlen(src);
+    out = (char*)MALLOC(len + 1);
+    pos = 0;
+    rep_idx = 0;
+
+    while (pos < len) {
+        /* Check if any preserved substring matches at `src + pos` (case-insensitive). */
+        size_t matched_len = 0;
+        if (text_filter_sleeping_strings != NULL) {
+            for (int i = 0; text_filter_sleeping_strings[i] != NULL; i++) {
+                size_t slen = strlen(text_filter_sleeping_strings[i]);
+                if (slen > 0 && pos + slen <= len
+                    && SDL_strncasecmp(src + pos, text_filter_sleeping_strings[i], slen) == 0) {
+                    matched_len = slen;
+                    break;
+                }
+            }
+        }
+
+        if (matched_len > 0) {
+            memcpy(out + pos, src + pos, matched_len);
+            pos += matched_len;
+        } else if (SDL_isalpha((unsigned char)src[pos])) {
+            char ch = text_filter_sleeping_replacement_str[rep_idx % text_filter_sleeping_replacement_length];
+            rep_idx++;
+            if (SDL_isupper((unsigned char)src[pos])) {
+                ch = (char)SDL_toupper((unsigned char)ch);
+            } else {
+                ch = (char)SDL_tolower((unsigned char)ch);
+            }
+            out[pos++] = ch;
+        } else {
+            out[pos] = src[pos];
+            pos++;
+        }
+    }
+
+    out[len] = '\0';
+    *dst = out;
 }

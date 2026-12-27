@@ -47,7 +47,7 @@ void tig_debug_printf(const char* format, ...)
     // of the logs. To support the previous approach, messages that do not end
     // with a newline are buffered.
     len = SDL_strlcat(buffer, tmp, sizeof(buffer));
-    if (len != 0 && (len == sizeof(buffer) - 1 || buffer[len - 1] == '\n')) {
+    if (len != 0 && (len >= sizeof(buffer) - 1 || buffer[len - 1] == '\n')) {
         SDL_Log("%s", buffer);
         buffer[0] = '\0';
     }

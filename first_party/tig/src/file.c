@@ -203,7 +203,7 @@ bool tig_file_copy_directory(const char* dst, const char* src)
 
     if (list.count != 0) {
         if (!tig_file_mkdir(dst)) {
-            // FIXME: Leaks `list`.
+            tig_file_list_destroy(&list);
             return false;
         }
 
@@ -302,7 +302,7 @@ bool tig_file_unarchive_native(const char* src, const char* dst)
     SDL_snprintf(path1, sizeof(path1), "%s.tfaf", src);
     data_stream = tig_file_fopen_native(path1, "rb");
     if (data_stream == NULL) {
-        // FIXME: Leaks `stream1`.
+        tig_file_fclose(index_stream);
         return false;
     }
 
@@ -457,55 +457,55 @@ bool tig_file_archive_worker_native(const char* path, TigFile* index_stream, Tig
                 && strcmp(list.entries[index].path, "..") != 0) {
                 type = 1;
                 if (tig_file_fwrite(&type, sizeof(type), 1, index_stream) != 1) {
-                    // FIXME: Leaks `list`.
+                    tig_file_list_destroy(&list);
                     return false;
                 }
 
                 size = (int)strlen(list.entries[index].path);
                 if (tig_file_fwrite(&size, sizeof(size), 1, index_stream) != 1) {
-                    // FIXME: Leaks `list`.
+                    tig_file_list_destroy(&list);
                     return false;
                 }
 
                 if (tig_file_fputs(list.entries[index].path, index_stream) < 0) {
-                    // FIXME: Leaks `list`.
+                    tig_file_list_destroy(&list);
                     return false;
                 }
 
                 compat_join_path(pattern, sizeof(pattern), path, list.entries[index].path);
 
                 if (!tig_file_archive_worker_native(pattern, index_stream, data_stream)) {
-                    // FIXME: Leaks `list`.
+                    tig_file_list_destroy(&list);
                     return false;
                 }
 
                 type = 2;
                 if (tig_file_fwrite(&type, sizeof(type), 1, index_stream) != 1) {
-                    // FIXME: Leaks `list`.
+                    tig_file_list_destroy(&list);
                     return false;
                 }
             }
         } else {
             type = 0;
             if (tig_file_fwrite(&type, sizeof(type), 1, index_stream) != 1) {
-                // FIXME: Leaks `list`.
+                tig_file_list_destroy(&list);
                 return false;
             }
 
             size = (int)strlen(list.entries[index].path);
             if (tig_file_fwrite(&size, sizeof(size), 1, index_stream) != 1) {
-                // FIXME: Leaks `list`.
+                tig_file_list_destroy(&list);
                 return false;
             }
 
             if (tig_file_fputs(list.entries[index].path, index_stream) < 0) {
-                // FIXME: Leaks `list`.
+                tig_file_list_destroy(&list);
                 return false;
             }
 
             size = (int)list.entries[index].size;
             if (tig_file_fwrite(&size, sizeof(size), 1, index_stream) != 1) {
-                // FIXME: Leaks `list`.
+                tig_file_list_destroy(&list);
                 return false;
             }
 
@@ -513,13 +513,13 @@ bool tig_file_archive_worker_native(const char* path, TigFile* index_stream, Tig
 
             tmp_stream = tig_file_fopen(pattern, "rb");
             if (tmp_stream == NULL) {
-                // FIXME: Leaks `list`.
+                tig_file_list_destroy(&list);
                 return false;
             }
 
             if (!copy_file_stream(data_stream, tmp_stream)) {
-                // FIXME: Leaks `tmp_stream`.
-                // FIXME: Leaks `list`.
+                tig_file_fclose(tmp_stream);
+                tig_file_list_destroy(&list);
                 return false;
             }
 

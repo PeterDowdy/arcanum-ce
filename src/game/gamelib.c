@@ -1756,7 +1756,7 @@ void gamelib_logo(void)
 void gamelib_splash(tig_window_handle_t window_handle)
 {
     int splash;
-    TigVideoBuffer* video_buffer;
+    TigVideoBuffer* video_buffer = NULL;
     TigVideoBufferData vb_data;
     TigFileList file_list;
     TigWindowData window_data;

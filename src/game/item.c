@@ -2348,12 +2348,24 @@ void sub_464470(int64_t obj, int* a2, int* a3)
     }
 
     if (inventory_num_fld != -1) {
-        cnt = obj_field_int32_get(obj, inventory_num_fld);
+        int total_cnt = obj_field_int32_get(obj, inventory_num_fld);
+        cnt = total_cnt;
         while (cnt > 0) {
             item_obj = obj_arrayfield_handle_get(obj, inventory_list_fld, cnt - 1);
             obj_field_handle_set(item_obj, OBJ_F_ITEM_PARENT, obj);
 
-            // TODO: Incomplete.
+            for (index = total_cnt - 1; index > cnt - 1; index--) {
+                if (obj_arrayfield_handle_get(obj, inventory_list_fld, index) == item_obj) {
+                    for (int k = index + 1; k < total_cnt; k++) {
+                        int64_t next_obj = obj_arrayfield_handle_get(obj, inventory_list_fld, k);
+                        obj_arrayfield_obj_set(obj, inventory_list_fld, k - 1, next_obj);
+                    }
+                    total_cnt--;
+                    obj_arrayfield_length_set(obj, inventory_list_fld, total_cnt);
+                    obj_field_int32_set(obj, inventory_num_fld, total_cnt);
+                    v1++;
+                }
+            }
 
             if ((obj_field_int32_get(item_obj, OBJ_F_FLAGS) & OF_INVENTORY) == 0) {
                 object_pickup(item_obj, obj);

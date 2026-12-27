@@ -163,7 +163,9 @@ void tig_video_display_fps(void)
         if (counter >= 10) {
             tig_timer_now(&curr);
             elapsed = tig_timer_between(prev, curr);
-            tig_video_state.fps = (int)((float)counter / ((float)elapsed / 1000.0f));
+            if (elapsed > 0) {
+                tig_video_state.fps = (int)((float)counter / ((float)elapsed / 1000.0f));
+            }
             prev = curr;
             counter = 0;
         }
@@ -438,6 +440,7 @@ int tig_video_fade(tig_color_t color, int steps, float duration, TigFadeFlags fl
             for (step = 0; step < steps; step++) {
                 tig_fade_state.color.a = (Uint8)(255 - step * 255 / steps);
                 tig_video_flip();
+                SDL_PumpEvents();
                 if (total_ms > 0) {
                     Uint64 target_ms = start_ms + (total_ms * (Uint64)(step + 1)) / (Uint64)steps;
                     Uint64 now_ms = SDL_GetTicks();
@@ -450,6 +453,7 @@ int tig_video_fade(tig_color_t color, int steps, float duration, TigFadeFlags fl
             for (step = 0; step < steps; step++) {
                 tig_fade_state.color.a = (Uint8)(step * 255 / steps);
                 tig_video_flip();
+                SDL_PumpEvents();
                 if (total_ms > 0) {
                     Uint64 target_ms = start_ms + (total_ms * (Uint64)(step + 1)) / (Uint64)steps;
                     Uint64 now_ms = SDL_GetTicks();
@@ -703,7 +707,21 @@ int tig_video_buffer_line(TigVideoBuffer* video_buffer, TigLine* line, TigRect* 
     int x;
     int y;
 
-    (void)a3;
+    int clip_x1 = 0;
+    int clip_y1 = 0;
+    int clip_x2 = video_buffer->surface->w;
+    int clip_y2 = video_buffer->surface->h;
+
+    if (a3 != NULL) {
+        if (a3->x > clip_x1) clip_x1 = a3->x;
+        if (a3->y > clip_y1) clip_y1 = a3->y;
+        if (a3->x + a3->width < clip_x2) clip_x2 = a3->x + a3->width;
+        if (a3->y + a3->height < clip_y2) clip_y2 = a3->y + a3->height;
+    }
+
+    if (clip_x1 >= clip_x2 || clip_y1 >= clip_y2) {
+        return TIG_OK;
+    }
 
     if (tig_video_buffer_lock(video_buffer) != TIG_OK) {
         return TIG_ERR_DIRECTX;
@@ -776,80 +794,78 @@ int tig_video_buffer_line(TigVideoBuffer* video_buffer, TigLine* line, TigRect* 
     switch (tig_video_bpp) {
     case 32:
         if (1) {
-            uint32_t* dst = (uint32_t*)video_buffer->surface->pixels + (video_buffer->surface->pitch / 4) * y1 + x1;
-            *dst = color;
+            uint32_t* pixels = (uint32_t*)video_buffer->surface->pixels;
+            int stride = video_buffer->surface->pitch / 4;
+
+            x = x1;
+            y = y1;
+            if (x >= clip_x1 && x < clip_x2 && y >= clip_y1 && y < clip_y2) {
+                pixels[y * stride + x] = (uint32_t)color;
+            }
 
             if (dx < dy) {
-                y = y1;
                 while (y != y2) {
                     if (error > 0) {
                         error += error_x;
                         y++;
-                        dst += video_buffer->surface->pitch / 4 + step_x;
+                        x += step_x;
                     } else {
                         error += error_y;
                         y++;
-                        dst += video_buffer->surface->pitch / 4;
                     }
 
+                    bool draw = false;
                     switch (style_info.style) {
                     case TIG_LINE_STYLE_SOLID:
-                        *dst = color;
+                        draw = true;
                         break;
                     case TIG_LINE_STYLE_DOTTED:
-                        if ((pattern & 1) != 0) {
-                            *dst = color;
-                        }
+                        draw = (pattern & 1) != 0;
                         ++pattern;
                         break;
                     case TIG_LINE_STYLE_DASHED:
-                        if (pattern < 3) {
-                            *dst = color;
-                        }
+                        draw = pattern < 3;
                         ++pattern;
                         if (pattern > 5) {
                             pattern = 0;
                         }
                         break;
                     }
+                    if (draw && x >= clip_x1 && x < clip_x2 && y >= clip_y1 && y < clip_y2) {
+                        pixels[y * stride + x] = (uint32_t)color;
+                    }
                 }
             } else {
-                if (line->y1 == line->y2) {
-                    step_y = step_x;
-                } else {
-                    step_y = step_x + video_buffer->surface->pitch / 4;
-                }
+                step_y = (line->y1 == line->y2) ? 0 : 1;
 
-                x = x1;
                 while (x != x2) {
                     x += step_x;
                     if (error > 0) {
                         error += error_x;
-                        dst += step_y;
+                        y += step_y;
                     } else {
                         error += error_y;
-                        dst += step_x;
                     }
 
+                    bool draw = false;
                     switch (style_info.style) {
                     case TIG_LINE_STYLE_SOLID:
-                        *dst = (uint32_t)color;
+                        draw = true;
                         break;
                     case TIG_LINE_STYLE_DOTTED:
-                        if ((pattern & 1) != 0) {
-                            *dst = (uint32_t)color;
-                        }
+                        draw = (pattern & 1) != 0;
                         ++pattern;
                         break;
                     case TIG_LINE_STYLE_DASHED:
-                        if (pattern < 3) {
-                            *dst = (uint32_t)color;
-                        }
+                        draw = pattern < 3;
                         ++pattern;
                         if (pattern > 5) {
                             pattern = 0;
                         }
                         break;
+                    }
+                    if (draw && x >= clip_x1 && x < clip_x2 && y >= clip_y1 && y < clip_y2) {
+                        pixels[y * stride + x] = (uint32_t)color;
                     }
                 }
             }
@@ -1064,9 +1080,33 @@ int tig_video_buffer_blit(TigVideoBufferBlitInfo* blit_info)
 
     SDL_Surface* src_surface = blit_info->src_video_buffer->surface;
     SDL_Surface* dst_surface = blit_info->dst_video_buffer->surface;
+    SDL_Surface* flipped_surface = NULL;
     SDL_BlendMode prev_blend_mode = SDL_BLENDMODE_NONE;
     uint8_t prev_alpha = 255;
+    uint8_t prev_r = 255;
+    uint8_t prev_g = 255;
+    uint8_t prev_b = 255;
     bool restore_blend = false;
+    bool restore_color = false;
+
+    if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_FLIP_ANY) != 0) {
+        flipped_surface = SDL_CreateSurface(native_src_rect.w, native_src_rect.h, src_surface->format);
+        if (flipped_surface != NULL) {
+            if ((blit_info->src_video_buffer->flags & TIG_VIDEO_BUFFER_COLOR_KEY) != 0) {
+                SDL_SetSurfaceColorKey(flipped_surface, true, blit_info->src_video_buffer->color_key);
+            }
+            SDL_BlitSurface(src_surface, &native_src_rect, flipped_surface, NULL);
+            if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_FLIP_X) != 0) {
+                SDL_FlipSurface(flipped_surface, SDL_FLIP_HORIZONTAL);
+            }
+            if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_FLIP_Y) != 0) {
+                SDL_FlipSurface(flipped_surface, SDL_FLIP_VERTICAL);
+            }
+            src_surface = flipped_surface;
+            native_src_rect.x = 0;
+            native_src_rect.y = 0;
+        }
+    }
 
     if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_BLEND_ALPHA_CONST) != 0) {
         SDL_GetSurfaceBlendMode(src_surface, &prev_blend_mode);
@@ -1086,6 +1126,15 @@ int tig_video_buffer_blit(TigVideoBufferBlitInfo* blit_info)
         restore_blend = true;
     }
 
+    if ((blit_info->flags & TIG_VIDEO_BUFFER_BLIT_BLEND_COLOR_CONST) != 0) {
+        SDL_GetSurfaceColorMod(src_surface, &prev_r, &prev_g, &prev_b);
+        SDL_SetSurfaceColorMod(src_surface,
+            (uint8_t)tig_color_get_red(blit_info->lerp_colors[0]),
+            (uint8_t)tig_color_get_green(blit_info->lerp_colors[0]),
+            (uint8_t)tig_color_get_blue(blit_info->lerp_colors[0]));
+        restore_color = true;
+    }
+
     bool ok;
     if (stretched) {
         SDL_ScaleMode scale_mode = (blit_info->flags & TIG_VIDEO_BUFFER_BLIT_SCALE_LINEAR)
@@ -1097,9 +1146,17 @@ int tig_video_buffer_blit(TigVideoBufferBlitInfo* blit_info)
         ok = SDL_BlitSurface(src_surface, &native_src_rect, dst_surface, &native_dst_rect);
     }
 
-    if (restore_blend) {
+    if (restore_color && flipped_surface == NULL) {
+        SDL_SetSurfaceColorMod(src_surface, prev_r, prev_g, prev_b);
+    }
+
+    if (restore_blend && flipped_surface == NULL) {
         SDL_SetSurfaceAlphaMod(src_surface, prev_alpha);
         SDL_SetSurfaceBlendMode(src_surface, prev_blend_mode);
+    }
+
+    if (flipped_surface != NULL) {
+        SDL_DestroySurface(flipped_surface);
     }
 
     if (!ok) {

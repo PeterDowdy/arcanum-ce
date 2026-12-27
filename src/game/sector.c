@@ -532,47 +532,47 @@ bool sector_cache_init(unsigned int capacity)
             }
 
             if (!sector_roof_list_init(&(sector->roofs))) {
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 
             if (!tile_script_list_init(&(sector->tile_scripts))) {
-                sector_roof_list_init(&(sector->roofs)); // FIXME: Should be sector_roof_list_exit.
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                sector_roof_list_exit(&(sector->roofs));
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 
             if (!sector_script_list_init(&(sector->sector_scripts))) {
-                tile_script_list_init(&(sector->tile_scripts)); // FIXME: Should be tile_script_list_exit.
-                sector_roof_list_init(&(sector->roofs)); // FIXME: Should be sector_roof_list_exit.
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                tile_script_list_exit(&(sector->tile_scripts));
+                sector_roof_list_exit(&(sector->roofs));
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 
             if (!sector_sound_list_init(&(sector->sounds))) {
-                sector_script_list_init(&(sector->sector_scripts)); // FIXME: Should be sector_script_list_exit.
-                tile_script_list_init(&(sector->tile_scripts)); // FIXME: Should be tile_script_list_exit.
-                sector_roof_list_init(&(sector->roofs)); // FIXME: Should be sector_roof_list_exit.
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                sector_script_list_exit(&(sector->sector_scripts));
+                tile_script_list_exit(&(sector->tile_scripts));
+                sector_roof_list_exit(&(sector->roofs));
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 
             if (!sector_block_list_init(&(sector->blocks))) {
                 sector_sound_list_exit(&(sector->sounds));
-                sector_script_list_init(&(sector->sector_scripts)); // FIXME: Should be sector_script_list_exit.
-                tile_script_list_init(&(sector->tile_scripts)); // FIXME: Should be tile_script_list_exit.
-                sector_roof_list_init(&(sector->roofs)); // FIXME: Should be sector_roof_list_exit.
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                sector_script_list_exit(&(sector->sector_scripts));
+                tile_script_list_exit(&(sector->tile_scripts));
+                sector_roof_list_exit(&(sector->roofs));
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 
             if (!sector_object_list_init(&(sector->objects))) {
                 sector_block_list_exit(&(sector->blocks));
                 sector_sound_list_exit(&(sector->sounds));
-                sector_script_list_init(&(sector->sector_scripts)); // FIXME: Should be sector_script_list_exit.
-                tile_script_list_init(&(sector->tile_scripts)); // FIXME: Should be tile_script_list_exit.
-                sector_roof_list_init(&(sector->roofs)); // FIXME: Should be sector_roof_list_exit.
-                sector_light_list_init(&(sector->lights)); // FIXME: Should be sector_light_list_exit.
+                sector_script_list_exit(&(sector->sector_scripts));
+                tile_script_list_exit(&(sector->tile_scripts));
+                sector_roof_list_exit(&(sector->roofs));
+                sector_light_list_exit(&(sector->lights));
                 return false;
             }
 

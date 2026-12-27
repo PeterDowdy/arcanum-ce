@@ -917,7 +917,7 @@ void sub_44E050(int64_t a1, int64_t a2)
     if (sub_423300(a1, &anim_id)) {
         run_info = &(anim_run_info[anim_id.slot_num]);
         if (run_info->goals[0].type == AG_ATTACK
-            || run_info->goals[1].type == AG_ATTEMPT_ATTACK) {
+            || (run_info->current_goal >= 1 && run_info->goals[1].type == AG_ATTEMPT_ATTACK)) {
             if (run_info->goals[0].params[AGDATA_TARGET_OBJ].obj == a2
                 || critter_pc_leader_get(run_info->goals[0].params[AGDATA_TARGET_OBJ].obj) == a2) {
                 anim_interrupt(&anim_id, PRIORITY_5);
@@ -935,7 +935,7 @@ void sub_44E0E0(int64_t a1, int64_t a2)
     if (sub_423300(a1, &anim_id)) {
         run_info = &(anim_run_info[anim_id.slot_num]);
         if (run_info->goals[0].type == AG_ATTACK
-            || run_info->goals[1].type == AG_ATTEMPT_ATTACK) {
+            || (run_info->current_goal >= 1 && run_info->goals[1].type == AG_ATTEMPT_ATTACK)) {
             if (run_info->goals[0].params[AGDATA_TARGET_OBJ].obj == a2) {
                 anim_interrupt(&anim_id, PRIORITY_5);
             }

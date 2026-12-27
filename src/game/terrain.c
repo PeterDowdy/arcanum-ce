@@ -29,7 +29,7 @@ static const char* terrain_base_name(int terrain_type);
 static int terrain_match_base_name(const char* base_name);
 static void terrain_color(int terrain_type, int* red, int* green, int* blue);
 static void sub_4E8CE0(int a1, int a2, int a3, int a4, uint16_t* value);
-static int sub_4E8D60(int a1, int a2, int a3);
+int sub_4E8D60(int a1, int a2, int a3);
 static int64_t sub_4E8E60(int a1);
 static bool terrain_init_types(void);
 static bool sub_4E8F40(void);
@@ -597,7 +597,33 @@ void sub_4E8CE0(int a1, int a2, int a3, int a4, uint16_t* value)
 // 0x4E8D60
 int sub_4E8D60(int a1, int a2, int a3)
 {
-    // TODO: Incomplete.
+    int base_type;
+    int overlay_type;
+    int mask = a3;
+    int variant = 0;
+    uint16_t value = 0;
+
+    if (mask == 0) {
+        overlay_type = a2;
+        base_type = overlay_type;
+    } else if (mask == 15) {
+        base_type = a1;
+        overlay_type = base_type;
+    } else {
+        base_type = a1;
+        overlay_type = a2;
+    }
+
+    if (mask == 0 || mask == 15 || base_type == overlay_type) {
+        int count = dword_603748[base_type];
+        mask = 0;
+        if (count > 1) {
+            variant = random_between(0, count - 1);
+        }
+    }
+
+    sub_4E8CE0(base_type, overlay_type, mask, variant, &value);
+    return value;
 }
 
 // 0x4E8DC0

@@ -384,9 +384,13 @@ int64_t area_get_location(int area)
  */
 void area_get_wm_offset(int area, int* x, int* y)
 {
-    // FIXME: No bound checking guard seen in previous functions.
-    *x = area_wm_x_offsets[area];
-    *y = area_wm_y_offsets[area];
+    if (area >= 0 && area < num_areas) {
+        *x = area_wm_x_offsets[area];
+        *y = area_wm_y_offsets[area];
+    } else {
+        *x = 0;
+        *y = 0;
+    }
 }
 
 /**

@@ -1061,6 +1061,35 @@ void multiplayer_handle_message(void* msg)
         }
         break;
     }
+    case 54: {
+        Packet54* pkt = (Packet54*)msg;
+        magictech_id_free_lock(pkt->magictech_id);
+        break;
+    }
+    case 55: {
+        PacketPlayerRequestCastSpell* pkt = (PacketPlayerRequestCastSpell*)msg;
+        if (tig_net_is_host()) {
+            PacketPlayerCastSpell out;
+            out.type = 56;
+            out.player = pkt->player;
+            out.invocation = pkt->invocation;
+            tig_net_send_app_all(&out, sizeof(out));
+            magictech_invocation_run(&pkt->invocation);
+        }
+        break;
+    }
+    case 56: {
+        PacketPlayerCastSpell* pkt = (PacketPlayerCastSpell*)msg;
+        if (!tig_net_is_host()) {
+            magictech_invocation_run(&pkt->invocation);
+        }
+        break;
+    }
+    case 100: {
+        Packet100* pkt = (Packet100*)msg;
+        sub_4EE5E0(pkt);
+        break;
+    }
     case 129: {
         PacketBroadcast* pkt = (PacketBroadcast*)msg;
         int64_t obj = obj_pool_perm_lookup(pkt->oid);
@@ -1448,28 +1477,16 @@ void sub_4A30D0(ObjectID oid)
 // 0x4A3170
 void sub_4A3170(ObjectID oid)
 {
-    S5F0E1C* node;
-    S5F0E1C** parent_ptr;
+    S5F0E1C** link = &dword_5F0E1C;
 
-    if (dword_5F0E1C != NULL) {
-        // NOTE: Probably can be joined into loop.
-        if (objid_is_equal(dword_5F0E1C->field_0, oid)) {
-            node = dword_5F0E1C;
-            dword_5F0E1C = dword_5F0E1C->next;
+    while (*link != NULL) {
+        S5F0E1C* node = *link;
+        if (objid_is_equal(node->field_0, oid)) {
+            *link = node->next;
             FREE(node);
-        } else {
-            node = dword_5F0E1C;
-            parent_ptr = &(dword_5F0E1C->next);
-            while (node->next != NULL) {
-                if (objid_is_equal(node->field_0, oid)) {
-                    *parent_ptr = node->next;
-                    FREE(node);
-                    break;
-                }
-                node = node->next;
-                parent_ptr = &((*parent_ptr)->next);
-            }
+            break;
         }
+        link = &(node->next);
     }
 }
 
@@ -2122,7 +2139,7 @@ bool multiplayer_notify_level_scheme_changed(int64_t obj)
     TigFile* stream;
 
     scheme = auto_level_scheme_get(obj);
-    if (scheme == 0) {
+    if (scheme != 0) {
         rule = auto_level_scheme_rule(scheme);
         name = auto_level_scheme_name(scheme);
     } else {
@@ -2134,7 +2151,7 @@ bool multiplayer_notify_level_scheme_changed(int64_t obj)
         rule = "";
     }
 
-    if (name != NULL) {
+    if (name == NULL) {
         name = "";
     }
 
@@ -2162,7 +2179,7 @@ bool multiplayer_notify_level_scheme_changed(int64_t obj)
 
                     size = (int)strlen(name) + 1;
                     if (tig_file_fwrite(&size, sizeof(size), 1, stream) == 1) {
-                        tig_file_fwrite(name, sizeof(*name), 1, stream);
+                        tig_file_fwrite(name, sizeof(*name), size, stream);
                     }
                 }
             }
@@ -2285,7 +2302,7 @@ bool multiplayer_level_scheme_name(int64_t obj, char* str)
                     break;
                 }
 
-                if (tig_file_fseek(stream, pos, SEEK_CUR) != 0) {
+                if (tig_file_fseek(stream, size, SEEK_CUR) != 0) {
                     break;
                 }
 
@@ -2323,7 +2340,7 @@ bool multiplayer_level_scheme_name(int64_t obj, char* str)
                     break;
                 }
 
-                if (tig_file_fseek(stream, pos, SEEK_CUR) != 0) {
+                if (tig_file_fseek(stream, size, SEEK_CUR) != 0) {
                     break;
                 }
 
@@ -2467,10 +2484,9 @@ bool sub_4A51C0(int64_t pc_obj, int64_t item_obj)
 // 0x4A5290
 void sub_4A5290(void)
 {
-    qword_5F0E20[0] = OBJ_HANDLE_NULL;
-    memmove(&(qword_5F0E20[1]),
-        &(qword_5F0E20[0]),
-        sizeof(qword_5F0E20) - sizeof(qword_5F0E20[0]));
+    for (size_t i = 0; i < SDL_arraysize(qword_5F0E20); i++) {
+        qword_5F0E20[i] = OBJ_HANDLE_NULL;
+    }
 }
 
 // 0x4A52C0
@@ -2512,10 +2528,9 @@ bool sub_4A5320(int client_id)
 // 0x4A5380
 void sub_4A5380(void)
 {
-    qword_5E8D78[0] = OBJ_HANDLE_NULL;
-    memmove(&(qword_5E8D78[1]),
-        &(qword_5E8D78[0]),
-        sizeof(qword_5E8D78) - sizeof(qword_5E8D78[0]));
+    for (size_t i = 0; i < SDL_arraysize(qword_5E8D78); i++) {
+        qword_5E8D78[i] = OBJ_HANDLE_NULL;
+    }
 }
 
 // 0x4A53B0
@@ -3091,14 +3106,14 @@ bool sub_4A6190(int64_t a1, int64_t a2, int64_t a3, int64_t a4)
             if (a2 != OBJ_HANDLE_NULL
                 && (obj_field_int32_get(a2, OBJ_F_TYPE) == OBJ_TYPE_PC
                     || obj_field_int32_get(a2, OBJ_F_TYPE) == OBJ_TYPE_NPC)
-                && critter_party_same(a1, a2)) {
+                && critter_party_same(a4, a2)) {
                 return true;
             }
 
             if (a3 != OBJ_HANDLE_NULL
                 && (obj_field_int32_get(a3, OBJ_F_TYPE) == OBJ_TYPE_PC
                     || obj_field_int32_get(a3, OBJ_F_TYPE) == OBJ_TYPE_NPC)
-                && critter_party_same(a1, a3)) {
+                && critter_party_same(a4, a3)) {
                 return true;
             }
         }
@@ -3169,7 +3184,7 @@ bool sub_4A6560(const char* a1, char* a2)
         }
 
         if (a2 != NULL) {
-            fname[pos] = '\0';
+            fname[pos - 39] = '\0';
             compat_makepath(a2, NULL, dir, fname, ext);
         }
 

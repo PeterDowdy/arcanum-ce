@@ -25,8 +25,8 @@ void hrp_resize(GameResizeInfo* resize_info)
 
 void hrp_apply(TigRect* rect, Gravity gravity)
 {
-    int dx;
-    int dy;
+    int dx = 0;
+    int dy = 0;
 
     if ((gravity & GRAVITY_LEFT) != 0) {
         dx = 0;

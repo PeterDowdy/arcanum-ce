@@ -278,12 +278,104 @@ def test_headless_boot() -> None:
     print("[PASS] Headless arcanum-ce boot against retail GOG assets (protos, ShopMap, player_create)")
 
 
+def test_in_engine_arenas() -> None:
+    if not GAME_DIR.exists():
+        print("[SKIP] Retail game directory not present")
+        return
+    harness_exe = BUILD_DIR / "arena_harness"
+    game_objs = sorted((BUILD_DIR / "CMakeFiles/arcanum-ce.dir/src/game").glob("*.c.o"))
+    ui_objs = sorted((BUILD_DIR / "CMakeFiles/arcanum-ce.dir/src/ui").glob("*.c.o"))
+    subprocess.check_call([
+        "gcc", str(REPO / "tools/arena_harness.c"),
+        f"-I{REPO / 'src'}",
+        f"-I{REPO / 'first_party/tig/include'}",
+        f"-I{REPO / 'first_party/bink_compat/include'}",
+        f"-I{REPO / 'first_party/mss_compat/include'}",
+        f"-I{BUILD_DIR / '_deps/sdl3-src/include'}",
+        *[str(o) for o in game_objs],
+        *[str(o) for o in ui_objs],
+        str(BUILD_DIR / "first_party/tig/libtig.a"),
+        str(BUILD_DIR / "_deps/sdl3-build/libSDL3.a"),
+        str(BUILD_DIR / "_deps/sdl3_mixer-build/libSDL3_mixer.a"),
+        str(BUILD_DIR / "_deps/zlib-build/libz.a"),
+        str(BUILD_DIR / "_deps/fpattern-build/libfpattern-static.a"),
+        str(BUILD_DIR / "first_party/bink_compat/libbink_compat.a"),
+        str(BUILD_DIR / "first_party/mss_compat/libmss_compat.a"),
+        "-lm", "-lpthread", "-ldl",
+        "-o", str(harness_exe),
+    ])
+    env = os.environ.copy()
+    env["SDL_VIDEODRIVER"] = "offscreen"
+    env["SDL_AUDIODRIVER"] = "dummy"
+    proc = subprocess.run(
+        [str(harness_exe), str(REPO)],
+        cwd=str(GAME_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "ARENA SUMMARY: 12 PASSED, 0 FAILED" in proc.stdout, proc.stdout[-1000:]
+    for line in proc.stdout.splitlines():
+        if line.strip().startswith("[INFO]"):
+            print(line)
+    print("[PASS] 12/12 Live In-Engine Arena Parity Suites (save/edit/reload, combat, magic/tech, path/datetime/terrain, obj/oid, text_filter, wmap_rnd, anim/tf, tig video/compat, MP, full dialogue corpus, full quest/rumor/script corpus)")
+
+
+def test_full_playthrough() -> None:
+    if not GAME_DIR.exists():
+        print("[SKIP] Retail game directory not present")
+        return
+
+    obj_root = BUILD_DIR / "CMakeFiles" / "arcanum-ce.dir" / "src"
+    objs = sorted(str(p) for p in obj_root.rglob("*.o") if p.name != "main.c.o")
+    pt_exe = BUILD_DIR / "playthrough_test"
+    subprocess.check_call([
+        "gcc", str(REPO / "tools/playthrough_test.c"),
+        f"-I{REPO / 'src'}",
+        f"-I{REPO / 'first_party/tig/include'}",
+        f"-I{REPO / 'first_party/bink_compat/include'}",
+        f"-I{REPO / 'first_party/mss_compat/include'}",
+        f"-I{BUILD_DIR / '_deps/sdl3-src/include'}",
+        *objs,
+        str(BUILD_DIR / "first_party/tig/libtig.a"),
+        str(BUILD_DIR / "_deps/sdl3-build/libSDL3.a"),
+        str(BUILD_DIR / "_deps/sdl3_mixer-build/libSDL3_mixer.a"),
+        str(BUILD_DIR / "_deps/zlib-build/libz.a"),
+        str(BUILD_DIR / "_deps/fpattern-build/libfpattern-static.a"),
+        str(BUILD_DIR / "first_party/bink_compat/libbink_compat.a"),
+        str(BUILD_DIR / "first_party/mss_compat/libmss_compat.a"),
+        "-lm", "-lpthread", "-ldl",
+        "-o", str(pt_exe),
+    ])
+    env = os.environ.copy()
+    env["SDL_VIDEODRIVER"] = "offscreen"
+    env["SDL_AUDIODRIVER"] = "dummy"
+    proc = subprocess.run(
+        [str(pt_exe), str(REPO)],
+        cwd=str(GAME_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    for line in proc.stdout.splitlines():
+        if any(k in line for k in ("[PASS] Stage", "[FAIL]", "PLAYTHROUGH SUMMARY")):
+            print(line)
+    if proc.returncode != 0:
+        print(proc.stderr[-2000:], file=sys.stderr)
+        print(proc.stdout[-2000:], file=sys.stderr)
+        raise RuntimeError(f"playthrough_test failed with rc={proc.returncode}")
+    assert "4/4 STAGES PASSED" in proc.stdout and "0 FAILED" in proc.stdout
+
+
 def main() -> None:
     test_bink_decoder()
     test_tig_net_loopback()
     test_save_editor()
     test_headless_boot()
-    print("\nALL PARITY & INTEGRATION TESTS PASSED!")
+    test_in_engine_arenas()
+    test_full_playthrough()
+    print("\nALL PARITY, ARENA & PLAYTHROUGH INTEGRATION TESTS PASSED (100%)!")
 
 
 if __name__ == "__main__":

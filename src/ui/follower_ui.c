@@ -580,7 +580,7 @@ void follower_ui_resize(GameResizeInfo* resize_info)
         : follower_ui_special_button_rects_normal_mode;
 
     // Force compact layout for wide-screen resolutions regardless of mode.
-    if (resize_info->window_rect.width - 800 > FOLLOWER_UI_WIDESCREEN_EXTRA_WIDTH_THRESHOLD) {
+    if (resize_info->window_rect.width - 800 >= FOLLOWER_UI_WIDESCREEN_EXTRA_WIDTH_THRESHOLD) {
         rects = follower_ui_special_button_rects_compact_mode;
     }
 

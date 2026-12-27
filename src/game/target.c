@@ -1030,8 +1030,7 @@ bool target_context_evaluate(TargetContext* ctx)
     }
 
     if ((tgt & TGT_TILE_RADIUS) != 0
-        // TODO: Sames args looks wrong, check.
-        && location_dist(ctx->orig_target_loc, ctx->orig_target_loc) > ctx->params->radius) {
+        && location_dist(ctx->orig_target_loc, ctx->target_loc) > ctx->params->radius) {
         return false;
     }
 

@@ -218,7 +218,7 @@ void mp_ui_show_inven_loot(int64_t pc_obj, int64_t target_obj)
             pkt.type = 100;
             pkt.subtype = 6;
             sub_4F0640(pc_obj, &(pkt.d.s.field_8));
-            sub_4F0640(pc_obj, &(pkt.d.s.field_20));
+            sub_4F0640(target_obj, &(pkt.d.s.field_20));
             tig_net_send_app_all(&pkt, sizeof(pkt));
         }
 
@@ -243,7 +243,7 @@ void sub_4EE3A0(int64_t obj, int64_t a2)
         pkt.type = 100;
         pkt.subtype = 7;
         sub_4F0640(obj, &(pkt.d.s.field_8));
-        sub_4F0640(obj, &(pkt.d.s.field_20));
+        sub_4F0640(a2, &(pkt.d.s.field_20));
         tig_net_send_app_all(&pkt, sizeof(pkt));
     }
 }
@@ -258,7 +258,7 @@ void mp_ui_show_inven_identify(int64_t pc_obj, int64_t target_obj)
             pkt.type = 100;
             pkt.subtype = 8;
             sub_4F0640(pc_obj, &(pkt.d.s.field_8));
-            sub_4F0640(pc_obj, &(pkt.d.s.field_20));
+            sub_4F0640(target_obj, &(pkt.d.s.field_20));
             tig_net_send_app_all(&pkt, sizeof(pkt));
         }
 
@@ -283,7 +283,7 @@ void sub_4EE4C0(int64_t obj, int64_t a2)
         pkt.type = 100;
         pkt.subtype = 10;
         sub_4F0640(obj, &(pkt.d.s.field_8));
-        sub_4F0640(obj, &(pkt.d.s.field_20));
+        sub_4F0640(a2, &(pkt.d.s.field_20));
         tig_net_send_app_all(&pkt, sizeof(pkt));
     }
 }
@@ -306,7 +306,7 @@ void sub_4EE5E0(Packet100* pkt)
         ui_toggle_primary_button(pkt->d.a.field_8, pkt->d.a.field_C);
         break;
     case 3:
-        ui_toggle_primary_button(pkt->d.a.field_8, pkt->d.a.field_C);
+        ui_written_start_type(pkt->d.a.field_8, pkt->d.a.field_C);
         break;
     case 4:
         ui_schematic_feedback(pkt->d.c.field_8,
@@ -360,7 +360,7 @@ void sub_4EE5E0(Packet100* pkt)
         if (player_is_local_pc_obj(v1)) {
             item_error_msg(v1, pkt->d.x.field_20);
         }
-        // FIXME: Fallthrough?
+        break;
     case 12:
         sub_4F0690(pkt->d.z.field_8, &v1);
         sub_4F0690(pkt->d.z.field_20, &v2);
@@ -606,7 +606,7 @@ void sub_4EFC30(int64_t pc_obj, const char* name, const char* rule)
     pkt->rule_length = (int)strlen(rule) + 1;
     strncpy((char*)(pkt + 1), name, pkt->name_length);
     strncpy((char*)(pkt + 1) + pkt->name_length, rule, pkt->rule_length);
-    tig_net_send_app_all(&pkt, size);
+    tig_net_send_app_all(pkt, size);
     FREE(pkt);
 }
 

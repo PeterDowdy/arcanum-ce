@@ -80,6 +80,7 @@ bool dialog_ui_init(GameInitInfo* init_info)
 // 0x5673A0
 void dialog_ui_exit(void)
 {
+    dialog_ui_reset();
     dialog_ui_speech_stop();
 }
 

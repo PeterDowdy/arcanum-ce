@@ -770,11 +770,13 @@ void skill_ui_dec_skill(int64_t obj, int skill)
         while (level == basic_skill_level(obj, skill)) {
             if (basic_skill_points_set(obj, skill, base - cost) != base - cost) {
                 if (basic_skill_points_get(obj, skill) != 0) {
-                    // FIXME: No check for pc/charedit.
-                    charedit_error_skill_at_min();
+                    if (is_pc && charedit_is_created()) {
+                        charedit_error_skill_at_min();
+                    }
                 } else {
-                    // FIXME: No check for pc/charedit.
-                    charedit_error_skill_is_zero();
+                    if (is_pc && charedit_is_created()) {
+                        charedit_error_skill_is_zero();
+                    }
                 }
                 return;
             }

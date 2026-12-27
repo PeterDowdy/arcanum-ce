@@ -2277,7 +2277,7 @@ int script_execute_action(ScriptAction* action, int line, ScriptState* state)
         ui_written_newspaper_headline(newspaper_get(NEWSPAPER_CURRENT), str);
         size_t len = strlen(str);
         if (len > 0) {
-            if (str[len] != '.' && str[len] != '?' && str[len] != '!') {
+            if (str[len - 1] != '.' && str[len - 1] != '?' && str[len - 1] != '!') {
                 str[len++] = '.';
             }
             str[len++] = ' ';
@@ -3389,7 +3389,7 @@ void script_unlock(int script_id)
 {
     int cache_entry_id;
 
-    if (!script_editor) {
+    if (script_editor) {
         return;
     }
 
@@ -3445,19 +3445,19 @@ bool cache_add(int cache_entry_id, int script_id)
 
     if (!script_file_load_hdr(stream, &hdr)) {
         tig_debug_printf("Script: cache_add: ERROR: Failed to load script variables: %d!\n", script_id);
-        // FIXME: Leaking stream.
+        tig_file_fclose(stream);
         return false;
     }
 
     if (!script_file_create(&(script_cache_entries[cache_entry_id].file))) {
         tig_debug_printf("Script: cache_add: ERROR: Failed to build script code: %d!\n", script_id);
-        // FIXME: Leaking stream.
+        tig_file_fclose(stream);
         return false;
     }
 
     if (!script_file_load_code(stream, script_cache_entries[cache_entry_id].file)) {
         tig_debug_printf("Script: cache_add: ERROR: Failed to load script code: %d!\n", script_id);
-        // FIXME: Leaking stream.
+        tig_file_fclose(stream);
         return false;
     }
 
@@ -3516,7 +3516,7 @@ int cache_find(int script_id)
     }
 
     tig_debug_printf("cache_find: Error: failed to find cache item!\n");
-    exit(EXIT_SUCCESS); // FIXME: Should be `EXIT_FAILURE`.
+    exit(EXIT_FAILURE);
 }
 
 // 0x44C710
@@ -3543,7 +3543,8 @@ bool script_file_load_code(TigFile* stream, ScriptFile* script_file)
     if (script_file->num_entries > 0) {
         script_file->entries = (ScriptCondition*)CALLOC(script_file->max_entries, sizeof(ScriptCondition));
         if (tig_file_fread(script_file->entries, sizeof(ScriptCondition), script_file->num_entries, stream) != script_file->num_entries) {
-            // FIXME: Leaks entries.
+            FREE(script_file->entries);
+            script_file->entries = NULL;
             return false;
         }
     } else {

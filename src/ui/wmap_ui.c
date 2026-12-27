@@ -2333,7 +2333,15 @@ bool wmap_ui_message_filter(TigMessage* msg)
                 return false;
             }
 
-            // TODO: Incomplete.
+            if (dword_5C9AD8 != -1) {
+                sub_564840(dword_5C9AD8);
+                dword_5C9AD8 = -1;
+            } else if (dword_66D9D4 != NULL) {
+                if (wmap_note_remove(dword_66D9D4)) {
+                    dword_66D9D4 = NULL;
+                    wmap_ui_mode_info[wmap_ui_mode].refresh();
+                }
+            }
             return true;
         case SDL_SCANCODE_D:
             if (!msg->data.keyboard.pressed

@@ -119,7 +119,7 @@ static bool sub_455550(TargetContext* target_ctx, MagicTechRunInfo* run_info);
 static void sub_455710(void);
 static void magictech_id_new_lock(MagicTechRunInfo** lock_ptr);
 static bool sub_455820(MagicTechRunInfo* run_info);
-static void magictech_id_free_lock(int mt_id);
+void magictech_id_free_lock(int mt_id);
 static void sub_455960(MagicTechRunInfo* run_info);
 static void sub_4559E0(MagicTechRunInfo* run_info);
 static void sub_455C30(MagicTechInvocation* mt_invocation);

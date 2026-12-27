@@ -120,7 +120,6 @@ int tig_movie_play(const char* path, TigMovieFlags movie_flags, int sound_track)
 
     stop = false;
     while (!stop && tig_movie_do_frame()) {
-        tig_video_flip();
         tig_ping();
 
         while (tig_message_dequeue(&message) == TIG_OK) {
@@ -130,6 +129,10 @@ int tig_movie_play(const char* path, TigMovieFlags movie_flags, int sound_track)
                 key = message.data.keyboard.scancode;
                 stop = true;
             }
+        }
+
+        if (!stop && BinkWait(tig_movie_bink)) {
+            SDL_Delay(1);
         }
     }
 
@@ -213,8 +216,9 @@ bool tig_movie_do_frame(void)
 
         tig_video_buffer_unlock(tig_movie_video_buffer);
 
-        // Blit buffer to the center of the screen.
+        // Blit buffer to the center of the screen and present.
         tig_video_blit(tig_movie_video_buffer, &src_rect, &dst_rect);
+        tig_video_flip();
 
         if (tig_movie_bink->FrameNum == tig_movie_bink->Frames) {
             return false;

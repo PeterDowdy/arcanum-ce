@@ -228,7 +228,7 @@ static void dialog_give_directions(int area, int a2, int a3, DialogState* state)
 static void dialog_ask_money_for_mark_area(int cost, int area, int response_val, DialogState* state);
 static void dialog_mark_area(int area, int a2, int a3, DialogState* state);
 static void dialog_check_story(int response_val, DialogState* state);
-static void dialog_copy_npc_story_msg(char* buffer, DialogState* state);
+void dialog_copy_npc_story_msg(char* buffer, DialogState* state);
 static void dialog_ask_about_buying_newspapers(int response_val, DialogState* state);
 static void dialog_offer_today_newspaper(int response_val, DialogState* state);
 static void dialog_offer_older_newspaper(int response_val, DialogState* state);
@@ -449,6 +449,10 @@ bool dialog_load(const char* path, int* dlg_ptr)
 // 0x412F40
 void dialog_unload(int dlg)
 {
+    if (dialog_files == NULL || dlg < 0 || dlg >= dialog_files_capacity) {
+        return;
+    }
+
     dialog_files[dlg].refcount--;
 }
 
@@ -3033,7 +3037,7 @@ void dialog_load_generated(int gd)
         snprintf(path, sizeof(path), "mes\\%s.mes", dialog_gd_mes_file_names[gd]);
         if (!mes_load(path, &(dialog_mes_files[gd]))) {
             tig_debug_printf("Cannot open generated dialog file %s\n", path);
-            exit(EXIT_SUCCESS); // FIXME: Should be EXIT_FAILURE.
+            exit(EXIT_FAILURE);
         }
     }
 }
@@ -4167,8 +4171,8 @@ void dialog_copy_npc_story_msg(char* buffer, DialogState* state)
 
     if (stat_level_get(state->npc_obj, STAT_GENDER) == GENDER_MALE) {
         gd = stat_level_get(state->pc_obj, STAT_GENDER) == GENDER_MALE
-            ? GD_STO_M2F
-            : GD_STO_M2M;
+            ? GD_STO_M2M
+            : GD_STO_M2F;
     } else {
         gd = stat_level_get(state->pc_obj, STAT_GENDER) == GENDER_MALE
             ? GD_STO_F2M

@@ -264,6 +264,7 @@ bool combat_save(TigFile* stream)
     if (tig_file_fwrite(&combat_action_points, sizeof(combat_action_points), 1, stream) != 1) return false;
 
     if (qword_5FC238 == OBJ_HANDLE_NULL) {
+        memset(&oid, 0, sizeof(oid));
         oid.type = OID_TYPE_NULL;
     } else {
         oid = obj_get_id(qword_5FC238);

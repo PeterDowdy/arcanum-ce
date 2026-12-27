@@ -134,7 +134,7 @@ static void close_ffmpeg_pipe(FILE** pipe_ptr, pid_t* pid_ptr)
         *pipe_ptr = NULL;
     }
     if (*pid_ptr > 0) {
-        kill(*pid_ptr, SIGTERM);
+        kill(*pid_ptr, SIGKILL);
         waitpid(*pid_ptr, NULL, 0);
         *pid_ptr = -1;
     }
@@ -330,11 +330,19 @@ static int bink_ffmpeg_do_frame(HBINK bnk)
             }
             size_t to_read = remaining < (size_t)avail ? remaining : (size_t)avail;
             size_t aread = fread(dst, 1, to_read, b->audio_pipe);
-            b->snd.Unlock(&b->snd, (u32)aread);
-            if (aread == 0) {
+            if (aread > 0) {
+                b->snd.Unlock(&b->snd, (u32)aread);
+                remaining -= aread;
+            } else {
+                b->snd.Unlock(&b->snd, 0);
+#ifdef _WIN32
+                _pclose(b->audio_pipe);
+                b->audio_pipe = NULL;
+#else
+                close_ffmpeg_pipe(&b->audio_pipe, &b->audio_pid);
+#endif
                 break;
             }
-            remaining -= aread;
         }
     }
 
